@@ -176,10 +176,14 @@ class ConfiguracionForm(forms.ModelForm):
 class TextosForm(forms.ModelForm):
     class Meta:
         model = Configuracion
-        fields = ["medios_pago", "dias_recordatorio", "texto_disponible", "texto_recordatorio"]
+        fields = [
+            "medios_pago", "dias_recordatorio", "texto_disponible", "texto_recordatorio",
+            "meses_suspension", "plazo_suspension", "texto_suspension",
+        ]
         widgets = {
             "texto_disponible": forms.Textarea(attrs={"rows": 10}),
             "texto_recordatorio": forms.Textarea(attrs={"rows": 10}),
+            "texto_suspension": forms.Textarea(attrs={"rows": 12}),
         }
 
 

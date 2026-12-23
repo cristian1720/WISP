@@ -26,9 +26,18 @@ Medios de pago: {pago}
 Si ya pagó, envíenos el soporte por este chat. Gracias, {empresa}."""
 
 
-def validar_datos_del_texto(texto):
+TEXTO_SUSPENSION = """Hola, {nombre}. Su servicio de internet tiene pagos atrasados de {meses}.
+
+Total atrasado: {valor}
+Medios de pago: {pago}
+
+Para evitar la suspensión del servicio, póngase al día hasta el {fecha}.
+
+Si ya pagó, envíenos el soporte por este chat para actualizar su cuenta. Gracias, {empresa}."""
+
+
+def _validar_datos(texto, validos):
     """Evita que un dato mal escrito, como {nonbre}, le llegue así al cliente."""
-    validos = {"nombre", "mes", "valor", "fecha", "pago", "empresa"}
     sobrantes = [d for d in re.findall(r"\{(.*?)\}", texto) if d not in validos]
     if sobrantes:
         raise ValidationError(
@@ -37,6 +46,14 @@ def validar_datos_del_texto(texto):
         )
     if "{" in re.sub(r"\{.*?\}", "", texto):
         raise ValidationError("Falta cerrar una llave }.")
+
+
+def validar_datos_del_texto(texto):
+    _validar_datos(texto, {"nombre", "mes", "valor", "fecha", "pago", "empresa"})
+
+
+def validar_texto_suspension(texto):
+    _validar_datos(texto, {"nombre", "meses", "valor", "fecha", "pago", "empresa"})
 
 
 class Configuracion(models.Model):
@@ -86,6 +103,24 @@ class Configuracion(models.Model):
         max_length=1000,
         default=TEXTO_RECORDATORIO,
         validators=[validar_datos_del_texto],
+    )
+    meses_suspension = models.PositiveSmallIntegerField(
+        "meses atrasados para avisar suspensión",
+        default=2,
+        validators=[MinValueValidator(1), MaxValueValidator(24)],
+        help_text="Desde cuántas facturas vencidas aparece un cliente en Suspensión.",
+    )
+    plazo_suspension = models.PositiveSmallIntegerField(
+        "días de plazo para ponerse al día",
+        default=3,
+        validators=[MinValueValidator(1), MaxValueValidator(30)],
+        help_text="Se cuentan desde el día en que envías el aviso de suspensión.",
+    )
+    texto_suspension = models.TextField(
+        "aviso de suspensión",
+        max_length=1000,
+        default=TEXTO_SUSPENSION,
+        validators=[validar_texto_suspension],
     )
 
     @classmethod
@@ -294,6 +329,8 @@ class Recordatorio(models.Model):
     class Tipo(models.TextChoices):
         DISPONIBLE = "disponible", "Ya puede pagar"
         RECORDATORIO = "recordatorio", "Recordatorio"
+        # Cubre toda la deuda del cliente y se anota en su factura vencida más reciente.
+        SUSPENSION = "suspension", "Suspensión"
 
     factura = models.ForeignKey(Factura, on_delete=models.CASCADE, related_name="recordatorios")
     tipo = models.CharField(max_length=12, choices=Tipo.choices)

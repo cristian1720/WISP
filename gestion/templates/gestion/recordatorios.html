@@ -7,6 +7,7 @@
 {% if sin_empresa %}<p class="aviso warning">Los mensajes se firman como «{{ empresa }}». <a href="{% url 'ajustes' %}">Escribe el nombre de tu empresa</a>.</p>{% endif %}
 <nav class="pestanas" aria-label="Avisos">
   <a href="{% url 'recordatorios' %}" {% if not ver_enviados %}aria-current="page"{% endif %}>Por enviar</a>
+  <a href="{% url 'suspension' %}">Suspensión</a>
   <a href="?ver=enviados" {% if ver_enviados %}aria-current="page"{% endif %}>Enviados</a></nav>
 <section class="panel">
   {% if not pagina.object_list %}

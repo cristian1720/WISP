@@ -92,7 +92,8 @@ class RecordatoriosTest(Base):
 
     def test_textos(self):
         datos = {
-            "medios_pago": "Nequi", "dias_recordatorio": 5,
+            "medios_pago": "Nequi", "dias_recordatorio": 5, "meses_suspension": 2,
+            "plazo_suspension": 3, "texto_suspension": "Debe {meses}",
             "texto_disponible": "Hola {nombre}", "texto_recordatorio": "Vence el {fecha}",
         }
         self.assertContains(
@@ -105,3 +106,66 @@ class RecordatoriosTest(Base):
                 )
                 self.assertIn("texto_disponible", respuesta.context["form"].errors)
         self.assertEqual(Configuracion.actual().texto_disponible, "Hola {nombre}")
+
+
+class SuspensionTest(Base):
+    def setUp(self):
+        super().setUp()  # hoy es 5 de marzo de 2026
+        self.ana = self.crear_cliente("ANA RUIZ", telefono="3000000001")
+        for mes, vence in ((date(2025, 11, 1), date(2025, 12, 10)),
+                           (date(2025, 12, 1), date(2026, 1, 10))):
+            facturacion.generar(mes, vence)
+        self.url = f"/recordatorios/suspension/{self.ana.pk}/"
+
+    def pagar(self, periodo, valor=60000):
+        Pago.objects.create(
+            factura=Factura.objects.get(periodo=periodo), fecha=date(2026, 3, 5), valor=valor,
+            metodo="efectivo", registrado_por=self.usuario,
+        )
+
+    def test_desde_cuantos_meses(self):
+        self.assertEqual([a.total for a in rec.atrasados()], [120000])
+        Configuracion(meses_suspension=3).save()
+        self.assertEqual(rec.atrasados(), [])
+        facturacion.generar(date(2026, 2, 1), date(2026, 3, 10))  # aún no vence
+        self.assertEqual(rec.atrasados(), [])
+
+    def test_pagos_y_retirados_salen_de_la_lista(self):
+        self.pagar(date(2025, 11, 1), 20000)
+        self.assertEqual(rec.atrasados()[0].total, 100000)
+        self.pagar(date(2025, 11, 1), 40000)
+        self.assertEqual(rec.atrasados(), [])
+        self.assertRedirects(self.client.post(self.url), "/recordatorios/suspension/")
+        self.assertFalse(Recordatorio.objects.exists())
+
+    def test_retirado(self):
+        self.ana.estado = "retirado"
+        self.ana.save()
+        self.assertEqual(rec.atrasados(), [])
+
+    def test_revisar_y_enviar(self):
+        self.assertContains(self.client.get(self.url), "$ 120.000")
+        self.assertFalse(Recordatorio.objects.exists())
+        destino = urlsplit(self.client.post(self.url).url)
+        self.assertEqual((destino.netloc, destino.path), ("wa.me", "/573000000001"))
+        texto = parse_qs(destino.query)["text"][0]
+        for parte in ("noviembre y diciembre de 2025", "$ 120.000", "hasta el 8 de marzo"):
+            self.assertIn(parte, texto)
+        self.assertTrue(rec.atrasados()[0].avisado)
+        # Con otro mes vencido vuelve a tocar aviso.
+        facturacion.generar(date(2026, 1, 1), date(2026, 2, 10))
+        self.assertIsNone(rec.atrasados()[0].avisado)
+
+    def test_sin_numero_valido(self):
+        self.ana.telefono = ""
+        self.ana.save()
+        self.assertContains(self.client.get(self.url), "Corregir número")
+        self.assertRedirects(self.client.post(self.url), self.url)
+        self.assertFalse(Recordatorio.objects.exists())
+
+    def test_nombrar_meses(self):
+        meses = [date(2025, 11, 1), date(2025, 12, 1), date(2026, 1, 1)]
+        self.assertEqual(
+            rec.nombrar_meses(meses), "noviembre, diciembre de 2025 y enero de 2026"
+        )
+        self.assertEqual(rec.nombrar_meses(meses[:1]), "noviembre de 2025")

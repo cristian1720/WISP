@@ -3,7 +3,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_POST
 
 from ..forms import TextosForm
-from ..models import Configuracion, Factura, Recordatorio
+from ..models import Configuracion, Factura, Recordatorio, Soporte
 from ..servicios import recordatorios
 from .comun import paginar
 
@@ -51,6 +51,41 @@ def enviar(request, pk):
         defaults={"texto": aviso.texto, "enviado_por": request.user},
     )
     return redirect(aviso.enlace)
+
+
+@require_GET
+def suspension(request):
+    return render(
+        request,
+        "gestion/suspension.html",
+        {
+            "pagina": paginar(request, recordatorios.atrasados()),
+            "meses": Configuracion.actual().meses_suspension,
+        },
+    )
+
+
+def suspension_cliente(request, pk):
+    """Muestra la deuda para revisarla; POST anota el aviso y abre WhatsApp."""
+    atraso = next((a for a in recordatorios.atrasados() if a.cliente.pk == pk), None)
+    if not atraso:
+        messages.info(request, "Ese cliente ya no está en la lista de suspensión.")
+        return redirect("suspension")
+    if request.method == "POST":
+        if not atraso.numero:
+            messages.error(request, f"{atraso.cliente} no tiene un número de WhatsApp válido.")
+            return redirect("suspension_cliente", pk)
+        Recordatorio.objects.update_or_create(
+            factura=atraso.facturas[-1],
+            tipo=Recordatorio.Tipo.SUSPENSION,
+            defaults={"texto": atraso.texto, "enviado_por": request.user},
+        )
+        return redirect(atraso.enlace)
+    return render(
+        request,
+        "gestion/suspension_cliente.html",
+        {"atraso": atraso, "soportes": Soporte.por_estado(Soporte.PENDIENTE).count()},
+    )
 
 
 @require_POST

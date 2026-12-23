@@ -1,0 +1,24 @@
+{% extends "gestion/base.html" %}{% load formato %}
+{% block titulo %}Suspensión de {{ atraso.cliente }}{% endblock %}
+{% block contenido %}
+<div class="titulo"><h1>{{ atraso.cliente }}</h1>
+  <a class="boton secundario" href="{% url 'suspension' %}">Volver</a></div>
+{% if atraso.avisado %}<p class="aviso">Ya abriste este aviso el {{ atraso.avisado.creado|date:"d/m/Y H:i" }}.</p>{% endif %}
+{% if soportes %}<p class="aviso warning">Tienes <a href="{% url 'soportes' %}">{{ soportes }} soporte{{ soportes|pluralize }} por confirmar</a>. Revisa que ninguno sea de este cliente.</p>{% endif %}
+<section class="panel">
+  <h2>1. Revisa la deuda: {{ atraso.total|pesos }}</h2>
+  <p>Si algún mes ya está pago, entra a esa factura y registra el pago antes de enviar el aviso.</p>
+  {% include "gestion/_facturas.html" with facturas=atraso.facturas %}
+</section>
+<section class="panel">
+  <h2>2. Envía el aviso</h2>
+  <p class="mensaje">{{ atraso.texto }}</p>
+  {% if atraso.numero %}
+  <form method="post" target="_blank">{% csrf_token %}<button class="boton">La deuda es correcta, abrir WhatsApp</button></form>
+  <script>
+    document.querySelector("form[target=_blank]").addEventListener("submit", () =>
+      addEventListener("focus", () => { location.href = "{% url 'suspension' %}"; }, { once: true }));
+  </script>
+  {% else %}<p>No tiene un WhatsApp válido. <a href="{% url 'cliente_editar' atraso.cliente.pk %}">Corregir número</a></p>{% endif %}
+</section>
+{% endblock %}

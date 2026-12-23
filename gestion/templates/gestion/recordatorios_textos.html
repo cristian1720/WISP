@@ -4,7 +4,7 @@
 <div class="titulo"><h1>Textos de los recordatorios</h1>
   <a class="boton secundario" href="{% url 'recordatorios' %}">Volver</a></div>
 <form method="post" class="panel">{% csrf_token %}
-  <p>Lo que está entre llaves se llena solo con los datos de cada cliente: {nombre}, {mes}, {valor}, {fecha}, {pago} y {empresa}. Si no escribes medios de pago, la línea con {pago} no se envía.</p>
+  <p>Lo que está entre llaves se llena solo con los datos de cada cliente: {nombre}, {mes}, {valor}, {fecha}, {pago} y {empresa}. En el aviso de suspensión se usa {meses} en lugar de {mes}, {valor} es el total atrasado y {fecha} es el último día del plazo. Si no escribes medios de pago, la línea con {pago} no se envía.</p>
   <div class="rejilla ancha">{% include "gestion/_campos.html" %}
     <div class="acciones"><button class="boton">Guardar</button></div></div></form>
 <section class="panel">

@@ -1,0 +1,27 @@
+{% extends "gestion/base.html" %}{% load formato %}
+{% block titulo %}Suspensión{% endblock %}
+{% block contenido %}
+<div class="titulo"><h1>Recordatorios</h1>
+  <a class="boton secundario" href="{% url 'recordatorios_textos' %}">Cambiar textos</a></div>
+<nav class="pestanas" aria-label="Avisos">
+  <a href="{% url 'recordatorios' %}">Por enviar</a>
+  <a href="{% url 'suspension' %}" aria-current="page">Suspensión</a>
+  <a href="{% url 'recordatorios' %}?ver=enviados">Enviados</a></nav>
+<section class="panel">
+  <p>Clientes con {{ meses }} o más facturas vencidas. Esto solo prepara el mensaje: no corta el servicio.</p>
+  {% if pagina.object_list %}
+  <table>
+    <thead><tr><th>Cliente</th><th>Facturas vencidas</th><th>Desde</th><th class="num">Debe</th><th>Aviso</th><th><span class="oculto">Acciones</span></th></tr></thead>
+    <tbody>{% for a in pagina %}
+      <tr><td data-t="Cliente"><a href="{{ a.cliente.get_absolute_url }}">{{ a.cliente }}</a></td>
+      <td data-t="Facturas vencidas">{{ a.facturas|length }}</td>
+      <td data-t="Desde">{{ a.facturas.0.periodo|date:"M Y" }}</td>
+      <td data-t="Debe" class="num">{{ a.total|pesos }}</td>
+      <td data-t="Aviso">{% if a.avisado %}Enviado el {{ a.avisado.creado|date:"d/m/Y" }}{% else %}Sin enviar{% endif %}</td>
+      <td class="num"><a class="boton{% if a.avisado %} secundario{% endif %}" href="{% url 'suspension_cliente' a.cliente.pk %}">Revisar deuda<span class="oculto"> de {{ a.cliente }}</span></a></td></tr>{% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="tenue">Nadie llega a ese atraso.</p>{% endif %}
+  {% include "gestion/_paginas.html" %}
+</section>
+{% endblock %}
