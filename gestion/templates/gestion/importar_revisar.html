@@ -20,7 +20,7 @@
       <td data-t="Plan">{{ i.fila.plan|default:"Vacío" }}</td>
       <td data-t="Valor" class="num">{% if i.fila.valor is not None %}{{ i.fila.valor|pesos }}{% else %}Vacío{% endif %}</td>
       <td data-t="Instalación">{{ i.fila.fecha|fecha_iso|default:"Vacío" }}</td><td data-t="IP">{{ i.fila.ip|default:"Vacío" }}</td>
-      <td data-t="Resultado">{% if i.accion == "error" %}<span class="estado vencida">Error</span> {{ i.errores|join:". " }}{% elif i.accion == "crear" %}Nuevo{% elif i.accion == "igual" %}Sin cambios{% else %}Se actualiza{% endif %}</td></tr>{% endfor %}
+      <td data-t="Resultado">{% if i.accion == "error" %}<span class="estado vencida">Error</span> {{ i.errores|join:". " }}{% elif i.accion == "crear" %}Nuevo{% elif i.accion == "igual" %}Sin cambios{% else %}Se actualiza{% endif %}{% if i.accion != "error" and i.fila.avisos %}. {{ i.fila.avisos|join:". " }}{% endif %}</td></tr>{% endfor %}
     </tbody>
   </table>
 </section>

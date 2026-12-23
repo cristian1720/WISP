@@ -22,7 +22,7 @@ def inicio(request):
     contexto = {
         "mes": mes,
         "facturado": Factura.objects.vigentes()
-        .filter(periodo=mes)
+        .filter(emision__year=mes.year, emision__month=mes.month)
         .aggregate(total=Sum("valor"), cantidad=Count("pk")),
         "recaudado": Pago.objects.filter(
             anulado=False, fecha__year=mes.year, fecha__month=mes.month

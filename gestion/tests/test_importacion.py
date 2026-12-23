@@ -100,10 +100,33 @@ class ImportarTest(TestCase):
         imp.importar(leer("Ana;Básico;50000;01/01/2025;10.0.0.1\n"))
         self.assertEqual(imp.importar(leer("Ana;;;;\n"))["igual"], 1)
 
+    def test_hoja_de_pagos(self):
+        """Hoja con dirección, megas y una columna por mes, como la usan muchos WISP."""
+        filas = imp.leer_archivo(
+            "pagos.csv",
+            (
+                "ITEM ;FECHA INSTALACION;CLIENTE;mensaje;;DIRECCION ;MEGAS;TELEFONO;ip;VALOR  MB;ENERO;ENERO\n"
+                "1;01/08/2020;ANA PRUEBA ;x;;V/ EL ROSAL;4 MEGAS ;3000000001;;40000;40000;suspendido\n"
+                "2;01/08/2020;LUIS PRUEBA;x;;V/ EL ROSAL;;300;Abrir antena;50000;;\n"
+                "3;01/08/2020;EVA PRUEBA;;;;;;;;;\n"
+            ).encode(),
+        )
+        analisis = imp.analizar(filas)
+        self.assertEqual([i["accion"] for i in analisis], ["crear", "crear", "error"])
+        self.assertEqual(len(analisis[1]["fila"]["avisos"]), 2)
+        self.assertEqual(analisis[2]["errores"], ["Falta el valor a pagar"])
+        imp.importar(filas)
+        ana, luis = Cliente.objects.order_by("nombre")
+        self.assertEqual(
+            (ana.direccion, ana.plan.nombre, ana.valor_mensual), ("V/ EL ROSAL", "4 MEGAS", 40000)
+        )
+        self.assertEqual((luis.plan.nombre, luis.ip, luis.telefono), ("Sin definir", None, ""))
+        self.assertEqual(imp.importar(filas)["igual"], 2)
+
     def test_archivos_malos(self):
         for nombre, contenido in (
             ("a.xlsx", b"no es excel"), ("a.pdf", b""), ("a.csv", b""), ("a.csv", b"x;y\n1;2"),
-            ("a.csv", b"Nombre;IP\nAna;1.1.1.1"),
+            ("a.csv", b"Nombre;Plan;IP\nAna;x;1.1.1.1"),
         ):
             with self.subTest(nombre=nombre), self.assertRaises(imp.ErrorDeArchivo):
                 imp.leer_archivo(nombre, contenido)

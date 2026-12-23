@@ -54,9 +54,14 @@ class GenerarTest(Base):
 
     def test_vencimiento(self):
         Configuracion(dia_vencimiento=10).save()
-        self.assertEqual(facturacion.vencimiento_sugerido(date(2026, 3, 1)), date(2026, 3, 10))
-        self.reloj.return_value = date(2026, 3, 20)
-        self.assertEqual(facturacion.vencimiento_sugerido(date(2026, 3, 1)), date(2026, 3, 25))
+        self.assertEqual(facturacion.vencimiento_sugerido(date(2026, 3, 1)), date(2026, 4, 10))
+        self.assertEqual(facturacion.vencimiento_sugerido(date(2026, 12, 1)), date(2027, 1, 10))
+        self.reloj.return_value = date(2026, 4, 20)
+        self.assertEqual(facturacion.vencimiento_sugerido(date(2026, 3, 1)), date(2026, 4, 25))
+
+    def test_propone_el_mes_anterior(self):
+        self.reloj.return_value = date(2027, 1, 1)
+        self.assertEqual(facturacion.mes_por_facturar(), date(2026, 12, 1))
 
     def test_desde_la_web(self):
         self.crear_cliente()
@@ -78,9 +83,9 @@ class PagosTest(Base):
 
     def test_estados(self):
         self.assertEqual(self.factura().estado, "pendiente")
-        self.reloj.return_value = date(2026, 3, 10)
+        self.reloj.return_value = date(2026, 4, 10)
         self.assertEqual(self.factura().estado, "pendiente")
-        self.reloj.return_value = date(2026, 3, 11)
+        self.reloj.return_value = date(2026, 4, 11)
         self.assertEqual(self.factura().estado, "vencida")
         self.pagar(20000)
         self.assertEqual((self.factura().estado, self.factura().saldo), ("vencida", 40000))
@@ -88,7 +93,7 @@ class PagosTest(Base):
         self.assertEqual(self.factura().estado, "pagada")
 
     def test_filtros_coinciden_con_estado(self):
-        for hoy, estado in ((HOY, "pendiente"), (date(2026, 4, 1), "vencida")):
+        for hoy, estado in ((HOY, "pendiente"), (date(2026, 5, 1), "vencida")):
             self.reloj.return_value = hoy
             for opcion, _ in Factura.ESTADOS:
                 with self.subTest(estado=estado, opcion=opcion):

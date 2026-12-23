@@ -5,7 +5,7 @@ App web para administrar los clientes de un proveedor de internet: planes, factu
 ## Qué hace
 
 - Importa la hoja de clientes (Excel o CSV) y muestra los cambios antes de guardar.
-- Genera las facturas del mes para los clientes activos, sin duplicarlas.
+- Genera las facturas de cada mes para los clientes activos, sin duplicarlas. Se cobra mes vencido: diciembre se paga hasta el día configurado de enero.
 - Registra pagos completos o abonos. Cada factura queda pagada, pendiente o vencida según sus pagos y su fecha límite.
 
 Los recordatorios por WhatsApp, los cortes en MikroTik y la publicación en línea son las siguientes etapas.
@@ -47,5 +47,5 @@ No subas la hoja real al repositorio. `.gitignore` excluye las hojas de cálculo
 ## Desarrollo
 
 - Pruebas: `python manage.py test`
-- Facturar el mes actual desde la terminal: `python manage.py generar_facturas`
+- Facturar el último mes completo desde la terminal: `python manage.py generar_facturas`
 - Variables fuera del modo de desarrollo: `DJANGO_SECRET_KEY` y `DJANGO_ALLOWED_HOSTS` (obligatorias), `DJANGO_CSRF_TRUSTED_ORIGINS` y `WISP_DB` (ruta de la base de datos).

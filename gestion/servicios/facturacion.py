@@ -32,9 +32,15 @@ def nombre_mes(periodo):
     return date_format(periodo, "F \\d\\e Y").lower()
 
 
+def mes_por_facturar():
+    """Se cobra mes vencido: lo que toca facturar es el último mes completo."""
+    return (timezone.localdate().replace(day=1) - timedelta(days=1)).replace(day=1)
+
+
 def vencimiento_sugerido(periodo):
-    """El día configurado; si ya pasó, unos días a partir de hoy."""
-    previsto = periodo.replace(day=Configuracion.actual().dia_vencimiento)
+    """El día configurado del mes siguiente; si ya pasó, unos días a partir de hoy."""
+    mes_siguiente = (periodo.replace(day=28) + timedelta(days=4)).replace(day=1)
+    previsto = mes_siguiente.replace(day=Configuracion.actual().dia_vencimiento)
     hoy = timezone.localdate()
     return previsto if previsto >= hoy else hoy + timedelta(days=DIAS_DE_GRACIA)
 

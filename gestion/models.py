@@ -20,7 +20,7 @@ class Configuracion(models.Model):
         "día límite de pago",
         default=10,
         validators=[MinValueValidator(1), MaxValueValidator(28)],
-        help_text="Día del mes en que vence cada factura (1 a 28).",
+        help_text="Cada mes se paga hasta este día del mes siguiente (1 a 28).",
     )
     primer_mes = models.CharField(
         "mes de instalación",
@@ -60,6 +60,7 @@ class Cliente(models.Model):
     telefono = models.CharField(
         "WhatsApp", max_length=20, blank=True, help_text="Celular que recibirá los recordatorios."
     )
+    direccion = models.CharField("dirección", max_length=160, blank=True)
     plan = models.ForeignKey(Plan, on_delete=models.PROTECT, related_name="clientes")
     valor_mensual = models.PositiveIntegerField(
         "valor a pagar", help_text="Lo que paga este cliente al mes. Con 0 no se le factura."

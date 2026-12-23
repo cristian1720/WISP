@@ -20,13 +20,19 @@ COLUMNAS = {
     "nombre": ["nombre", "nombre del cliente", "nombre cliente", "nombres", "cliente"],
     "telefono": ["telefono", "celular", "whatsapp", "movil", "numero de telefono", "contacto"],
     "plan": ["plan", "plan contratado", "plan de internet", "megas", "velocidad"],
-    "valor": ["valor", "valor a pagar", "valor plan", "valor mensual", "precio", "mensualidad"],
+    "valor": [
+        "valor", "valor a pagar", "valor plan", "valor mensual", "valor mb", "precio",
+        "mensualidad",
+    ],
     "fecha": [
         "fecha de instalacion", "fecha instalacion", "fecha", "instalacion", "fecha de ingreso",
     ],
-    "ip": ["direccion ip", "ip", "ip cliente", "direccion"],
+    "ip": ["direccion ip", "ip", "ip cliente"],
+    "direccion": ["direccion", "direccion de instalacion", "vereda", "barrio", "ubicacion"],
 }
-OBLIGATORIAS = {"nombre": "nombre", "plan": "plan", "fecha": "fecha de instalación"}
+OBLIGATORIAS = {"nombre": "nombre", "fecha": "fecha de instalación"}
+PLAN_SIN_DEFINIR = "Sin definir"
+LARGO_MAXIMO = {"nombre": 120, "plan": 80, "direccion": 160}
 
 
 class ErrorDeArchivo(Exception):
@@ -93,9 +99,11 @@ def leer_telefono(dato):
 LECTORES = {
     "valor": (leer_valor, "El valor «{}» no es un número"),
     "fecha": (leer_fecha, "La fecha «{}» no se entiende, usa día/mes/año"),
-    "ip": (leer_ip, "La IP «{}» no es válida"),
-    "telefono": (leer_telefono, "El teléfono «{}» no es válido"),
+    "ip": (leer_ip, "Queda sin IP: «{}» no es válida"),
+    "telefono": (leer_telefono, "Queda sin WhatsApp: «{}» no es válido"),
 }
+# Un dato malo en estas columnas se avisa, pero no impide guardar al cliente.
+OPCIONALES = {"ip", "telefono"}
 
 
 def _filas_csv(contenido):
@@ -148,7 +156,7 @@ def _ubicar_columnas(filas):
                 raise ErrorDeArchivo("Falta la columna: " + ", ".join(faltan) + ".")
             return numero, columnas
     raise ErrorDeArchivo(
-        "No se encontró la fila de títulos. Debe tener al menos nombre, plan y fecha de instalación."
+        "No se encontró la fila de títulos. Debe tener al menos nombre y fecha de instalación."
     )
 
 
@@ -175,7 +183,7 @@ def leer_archivo(nombre, contenido):
         if all(dato in (None, "") for dato in crudos.values()):
             continue
 
-        datos, errores = {"fila": numero}, []
+        datos, errores, avisos = {"fila": numero}, [], []
         for campo, dato in crudos.items():
             if dato in (None, ""):
                 continue
@@ -189,14 +197,13 @@ def leer_archivo(nombre, contenido):
             try:
                 leido = lector(dato)
             except (ValueError, OverflowError):
-                errores.append(mensaje.format(dato))
+                (avisos if campo in OPCIONALES else errores).append(mensaje.format(dato))
             else:
                 datos[campo] = leido.isoformat() if isinstance(leido, date) else leido
-        if len(datos.get("nombre", "")) > 120:
-            errores.append("El nombre es demasiado largo")
-        if len(datos.get("plan", "")) > 80:
-            errores.append("El nombre del plan es demasiado largo")
-        datos["errores"] = errores
+        for campo, maximo in LARGO_MAXIMO.items():
+            if len(datos.get(campo, "")) > maximo:
+                errores.append(f"El dato de {campo} pasa de {maximo} letras")
+        datos["errores"], datos["avisos"] = errores, avisos
         resultado.append(datos)
     if not resultado:
         raise ErrorDeArchivo("El archivo no tiene clientes.")
@@ -257,6 +264,11 @@ def _marcar_ips_ocupadas(filas, parejas, errores_por_fila):
 def analizar(filas):
     """Decide qué pasaría con cada fila: crear, actualizar, igual o error."""
     parejas = _emparejar(filas)
+    # Un cliente nuevo sin plan queda en uno provisional, para completarlo después.
+    filas = [
+        fila if fila.get("plan") or indice in parejas else {**fila, "plan": PLAN_SIN_DEFINIR}
+        for indice, fila in enumerate(filas)
+    ]
     planes = {normalizar(plan.nombre): plan for plan in Plan.objects.all()}
 
     # Un plan nuevo toma el valor que más se repite entre sus clientes.
@@ -284,10 +296,12 @@ def analizar(filas):
         if not fila.get("nombre"):
             errores.append("Falta el nombre")
         plan = disponibles.get(normalizar(fila.get("plan")))
-        if fila.get("plan") and plan is None:
-            errores.append("Falta el valor de este plan nuevo")
-        elif plan is None and cliente is None:
-            errores.append("Falta el plan")
+        # Sin valor propio se usa el del plan, salvo que el plan sea nuevo o provisional.
+        provisional = cliente is None and fila.get("plan") == PLAN_SIN_DEFINIR
+        if fila.get("valor") is None and not errores and (
+            provisional or (fila.get("plan") and plan is None)
+        ):
+            errores.append("Falta el valor a pagar")
         if not fila.get("fecha") and cliente is None:
             errores.append("Falta la fecha de instalación")
         if ips_archivo[fila.get("ip")] > 1:
@@ -310,6 +324,7 @@ def analizar(filas):
                 "valor_mensual": fila.get("valor"),
                 "fecha_instalacion": fila.get("fecha") and date.fromisoformat(fila["fecha"]),
                 "ip": fila.get("ip"),
+                "direccion": fila.get("direccion"),
             }
             if cliente is None and propuestos["valor_mensual"] is None:
                 propuestos["valor_mensual"] = plan.valor

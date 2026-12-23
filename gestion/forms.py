@@ -43,7 +43,7 @@ class ClienteForm(forms.ModelForm):
     class Meta:
         model = Cliente
         fields = [
-            "nombre", "telefono", "plan", "valor_mensual", "fecha_instalacion", "ip", "estado",
+            "nombre", "telefono", "direccion", "plan", "valor_mensual", "fecha_instalacion", "ip", "estado",
             "notas",
         ]
         widgets = {
@@ -154,6 +154,7 @@ class FiltroClientes(forms.Form):
                 Q(nombre__icontains=datos["q"])
                 | Q(ip__icontains=datos["q"])
                 | Q(telefono__icontains=datos["q"])
+                | Q(direccion__icontains=datos["q"])
             )
         if datos["plan"]:
             clientes = clientes.filter(plan=datos["plan"])

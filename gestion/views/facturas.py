@@ -43,7 +43,7 @@ def generar(request):
         if eleccion.is_valid():
             mes = eleccion.cleaned_data["mes"]
         else:
-            mes = timezone.localdate().replace(day=1)
+            mes = facturacion.mes_por_facturar()
         form = GenerarForm(
             {"mes": f"{mes:%Y-%m}", "vencimiento": facturacion.vencimiento_sugerido(mes)}
         )

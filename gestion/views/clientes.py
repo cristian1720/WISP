@@ -110,10 +110,10 @@ def plantilla(request):
     respuesta.write("\ufeff")  # para que Excel muestre bien las tildes
     escritor = csv.writer(respuesta, delimiter=";")
     escritor.writerow(
-        ["Nombre", "WhatsApp", "Plan", "Valor a pagar", "Fecha de instalación", "Dirección IP"]
+        ["Nombre", "WhatsApp", "Dirección", "Plan", "Valor a pagar", "Fecha de instalación", "Dirección IP"]
     )
     escritor.writerow(
-        ["Cliente de ejemplo", "3000000000", "10 Megas", "60000", "15/03/2025", "192.168.10.20"]
+        ["Cliente de ejemplo", "3000000000", "Vereda El Rosal", "10 Megas", "60000", "15/03/2025", "192.168.10.20"]
     )
     return respuesta
 
