@@ -1,4 +1,5 @@
 import csv
+from datetime import datetime
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
@@ -45,31 +46,30 @@ def detalle(request, pk):
     )
 
 
+def _leer_meses(claves):
+    try:
+        return [datetime.strptime(clave, "%Y-%m").date() for clave in claves]
+    except ValueError:
+        raise ValidationError("Uno de los meses marcados no es válido. Revisa el calendario.")
+
+
 def pagar(request, pk):
-    """Registra un pago del cliente: cubre lo que debe y adelanta meses con lo que sobre."""
+    """Registra un pago de los meses marcados en el calendario, o de lo que debe el cliente."""
     cliente = get_object_or_404(Cliente.objects.select_related("plan"), pk=pk)
-    deudas = pagos.facturas_por_pagar(cliente)
-    meses = [
-        {
-            "mes": facturacion.nombre_mes(f.periodo),
-            "valor": f.saldo,
-            "adelanto": f.estado == Factura.PROGRAMADA,
-        }
-        for f in deudas
-    ] + [
-        {"mes": facturacion.nombre_mes(f.periodo), "valor": f.valor,
-         "adelanto": f.periodo > facturacion.mes_por_facturar()}
-        for f in pagos.meses_por_adelantar(cliente)
-    ]
-    debe = sum(mes["valor"] for mes in meses if not mes["adelanto"])
+    calendario = pagos.calendario(cliente)
+    por_pagar = {c.clave: c for casillas in calendario.values() for c in casillas if c.se_paga}
+    deudas = [clave for clave, c in por_pagar.items() if c.tipo == "debe"]
+    proximo = [clave for clave, c in por_pagar.items() if c.tipo == "adelanto"][:1]
+    elegidos = deudas or proximo
     if request.method == "POST":
         form = PagoForm(request.POST)
+        elegidos = request.POST.getlist("mes")
         if form.is_valid():
             datos = form.cleaned_data
             try:
                 reparto = pagos.registrar(
                     cliente, datos["valor"], datos["fecha"], datos["metodo"], datos["referencia"],
-                    request.user, adelantar=True,
+                    request.user, adelantar=True, periodos=_leer_meses(elegidos),
                 )
             except ValidationError as error:
                 form.add_error(None, error)
@@ -77,13 +77,26 @@ def pagar(request, pk):
                 messages.success(request, f"Pago registrado: {pagos.describir(reparto)}.")
                 return redirect(cliente)
     else:
-        inicial = debe or (meses[0]["valor"] if meses else None)
+        inicial = sum(por_pagar[clave].valor for clave in elegidos) or None
         form = PagoForm(initial={"valor": inicial, "fecha": timezone.localdate()})
+    visibles = [int(clave[:4]) for clave in elegidos if clave in por_pagar]
+    hoy = timezone.localdate()
     return render(
         request,
         "gestion/pagar.html",
         {
-            "cliente": cliente, "form": form, "meses": meses, "debe": debe,
+            "cliente": cliente, "form": form, "elegidos": elegidos,
+            "debe": sum(por_pagar[clave].valor for clave in deudas),
+            "anios": [
+                (anio, casillas, sum(c.tipo == "debe" for c in casillas))
+                for anio, casillas in calendario.items()
+            ],
+            "anio": min(visibles) if visibles else min(hoy.year, max(calendario, default=hoy.year)),
+            "meses": [
+                {"clave": clave, "mes": facturacion.nombre_mes(c.periodo), "valor": c.valor,
+                 "tipo": c.tipo}
+                for clave, c in por_pagar.items()
+            ],
             "por_revisar": Cliente.objects.por_revisar().filter(pk=pk).exists(),
         },
     )

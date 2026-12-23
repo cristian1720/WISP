@@ -17,15 +17,15 @@
     <small>Marca como pagado hasta ese mes y como deuda los siguientes. Luego corrige lo que haga falta.</small>
   </div>
   {% endif %}
-  <table>
-    <thead><tr><th>Mes</th><th>Estado</th><th>Valor</th></tr></thead>
-    <tbody>{% for m in meses %}
-      <tr {% if not m.fijo %}data-mes="{{ m.clave }}"{% endif %}><td data-t="Mes">{{ m.periodo|date:"F Y"|capfirst }}</td>
-      {% if m.fijo %}<td data-t="Estado"><span class="estado pagada">Pagado</span> <a href="{{ m.factura.get_absolute_url }}">Ver factura</a></td><td data-t="Valor">{{ m.valor|pesos }}</td>
-      {% else %}<td data-t="Estado"><select name="estado_{{ m.clave }}" aria-label="Estado de {{ m.periodo|date:'F Y' }}">{% for clave, texto in m.opciones %}<option value="{{ clave }}" {% if clave == m.estado %}selected{% endif %}>{{ texto }}</option>{% endfor %}</select></td>
-      <td data-t="Valor"><input name="valor_{{ m.clave }}" value="{{ m.valor }}" inputmode="numeric" aria-label="Valor de {{ m.periodo|date:'F Y' }}"></td>{% endif %}</tr>{% endfor %}
-    </tbody>
-  </table>
+  {% regroup meses by periodo.year as anios %}
+  {% for anio in anios %}<fieldset class="calendario"><legend>{{ anio.grouper }}</legend>
+    {% for m in anio.list %}
+    {% if m.fijo %}<a class="casilla-mes mes-pagado" href="{{ m.factura.get_absolute_url }}"><strong>{{ m.periodo|date:"F"|capfirst }}</strong><span>Pagado</span><span class="num">{{ m.valor|pesos }}</span></a>
+    {% else %}<div class="casilla-mes" data-mes="{{ m.clave }}"><strong>{{ m.periodo|date:"F"|capfirst }}</strong>
+      <select name="estado_{{ m.clave }}" aria-label="Estado de {{ m.periodo|date:'F Y' }}">{% for clave, texto in m.opciones %}<option value="{{ clave }}" {% if clave == m.estado %}selected{% endif %}>{{ texto }}</option>{% endfor %}</select>
+      <input name="valor_{{ m.clave }}" value="{{ m.valor }}" inputmode="numeric" aria-label="Valor de {{ m.periodo|date:'F Y' }}"></div>{% endif %}
+    {% endfor %}
+  </fieldset>{% endfor %}
   <p>Debe en estos meses: <strong id="total"></strong></p>
   <div class="acciones"><button class="boton">Guardar y seguir</button>
     {% for n in cantidades %}{% if n > cantidad %}<a href="?meses={{ n }}">Ver {{ n }} meses</a>{% endif %}{% endfor %}</div>
@@ -33,7 +33,9 @@
 <script>
   const filas = [...document.querySelectorAll("[data-mes]")];
   const estado = (fila) => fila.querySelector("select");
+  const tipos = { "": "revisar", pagado: "pagado", debe: "debe", no: "no" };
   function sumar() {
+    for (const f of filas) f.className = "casilla-mes mes-" + tipos[estado(f).value];
     const total = filas.filter((f) => estado(f).value === "debe")
       .reduce((suma, f) => suma + Number(f.querySelector("input").value.replace(/[^0-9]/g, "")), 0);
     document.querySelector("#total").textContent = "$ " + total.toLocaleString("es-CO");

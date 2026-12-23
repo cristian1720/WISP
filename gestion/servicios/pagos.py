@@ -1,4 +1,5 @@
-"""Pagos de un cliente: cubren primero lo que debe y lo que sobra adelanta meses.
+"""Pagos de un cliente: cubren primero los meses elegidos, luego lo que debe, y lo que
+sobra adelanta meses.
 
 Un adelanto queda como factura del mes que cubre, con su fecha de emisión futura.
 Así, cuando llegue ese mes no se vuelve a facturar, y lo que falte por pagar no se
@@ -6,6 +7,8 @@ cobra antes de tiempo. El dinero cuenta en el mes en que entró.
 """
 
 import uuid
+from dataclasses import dataclass
+from datetime import date
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -28,17 +31,19 @@ def facturas_por_pagar(cliente):
     )
 
 
-def meses_por_adelantar(cliente):
-    """Facturas, todavía sin guardar, de los próximos meses que no tienen una."""
+def _sin_factura(cliente, desde, hasta):
+    """Facturas, todavía sin guardar, de los meses que no tienen una."""
     if cliente.estado != Cliente.Estado.ACTIVO or not cliente.valor_mensual:
         return []
     existentes = set(cliente.facturas.values_list("periodo", flat=True))
     primer_mes = Configuracion.actual().primer_mes
-    periodo = max(facturacion.mes_por_facturar(), cliente.fecha_instalacion.replace(day=1))
+    ultimo_completo = facturacion.mes_por_facturar()
+    periodo = max(desde, cliente.fecha_instalacion.replace(day=1))
     lista = []
-    for _ in range(MAXIMO_ADELANTO):
+    while periodo < hasta:
         valor = facturacion.valor_del_mes(cliente, periodo, primer_mes)
         if valor and periodo not in existentes:
+            anterior = periodo < ultimo_completo
             lista.append(
                 Factura(
                     cliente=cliente,
@@ -46,18 +51,105 @@ def meses_por_adelantar(cliente):
                     concepto=facturacion.concepto(cliente, periodo),
                     valor=valor,
                     emision=facturacion.mes_siguiente(periodo),
-                    vencimiento=facturacion.vencimiento_sugerido(periodo),
+                    vencimiento=(
+                        facturacion.vencimiento_normal(periodo) if anterior
+                        else facturacion.vencimiento_sugerido(periodo)
+                    ),
                 )
             )
         periodo = facturacion.mes_siguiente(periodo)
     return lista
 
 
-def _repartir(cliente, valor, adelantar):
+def meses_por_adelantar(cliente):
+    """Desde el último mes completo o el de instalación, hasta MAXIMO_ADELANTO meses."""
+    desde = max(facturacion.mes_por_facturar(), cliente.fecha_instalacion.replace(day=1))
+    hasta = desde
+    for _ in range(MAXIMO_ADELANTO):
+        hasta = facturacion.mes_siguiente(hasta)
+    return _sin_factura(cliente, desde, hasta)
+
+
+def meses_sin_revisar(cliente):
+    """Meses anteriores sin factura: no se sabe si se pagaron, así que no son deuda."""
+    return _sin_factura(cliente, date.min, facturacion.mes_por_facturar())
+
+
+@dataclass
+class Casilla:
+    """Un mes del calendario de pagos."""
+
+    periodo: date
+    tipo: str = "fuera"
+    texto: str = "No aplica"
+    valor: int = 0
+    factura: Factura | None = None
+
+    @property
+    def clave(self):
+        return f"{self.periodo:%Y-%m}"
+
+    @property
+    def se_paga(self):
+        return self.tipo in ("debe", "adelanto", "revisar")
+
+
+def calendario(cliente):
+    """{año: [12 casillas]}, desde la instalación hasta el último mes que se puede adelantar."""
+    ultimo_completo = facturacion.mes_por_facturar()
+    casillas = {}
+    for factura in Factura.objects.con_saldo().filter(cliente=cliente):
+        if factura.anulada:
+            dato = ("no", "No se cobró", 0)
+        elif factura.saldo <= 0:
+            dato = ("pagado", "Pagado", factura.valor)
+        elif factura.estado == Factura.PROGRAMADA:
+            dato = ("adelanto", "Falta", factura.saldo)
+        else:
+            dato = ("debe", "Debe", factura.saldo)
+        casillas[factura.periodo] = Casilla(factura.periodo, *dato, factura)
+    for factura in meses_sin_revisar(cliente):
+        casillas[factura.periodo] = Casilla(factura.periodo, "revisar", "Sin revisar", factura.valor)
+    for factura in meses_por_adelantar(cliente):
+        dato = ("adelanto", "Adelantar") if factura.periodo > ultimo_completo else ("debe", "Debe")
+        casillas[factura.periodo] = Casilla(factura.periodo, *dato, factura.valor)
+    if not casillas:
+        return {}
+    return {
+        anio: [
+            casillas.get(periodo) or Casilla(periodo)
+            for periodo in (date(anio, mes, 1) for mes in range(1, 13))
+        ]
+        for anio in range(min(casillas).year, max(casillas).year + 1)
+    }
+
+
+def _elegidas(cliente, periodos):
+    """Las facturas de los meses marcados en el calendario, de la más antigua a la más reciente."""
+    disponibles = {
+        f.periodo: f
+        for f in facturas_por_pagar(cliente)
+        + meses_sin_revisar(cliente)
+        + meses_por_adelantar(cliente)
+    }
+    for periodo in periodos:
+        if periodo not in disponibles:
+            raise ValidationError(
+                f"{facturacion.nombre_mes(periodo).capitalize()} ya no está por pagar. "
+                "Revisa el calendario."
+            )
+    return [disponibles[periodo] for periodo in sorted(set(periodos))]
+
+
+def _repartir(cliente, valor, adelantar, periodos=()):
     """Devuelve [(factura, abono)] hasta agotar el valor."""
+    elegidas = _elegidas(cliente, periodos)
+    otras = facturas_por_pagar(cliente)
+    if adelantar:
+        otras = sorted(otras + meses_por_adelantar(cliente), key=lambda f: f.periodo)
     reparto, resto = [], valor
-    for factura in facturas_por_pagar(cliente):
-        abono = min(resto, factura.saldo)
+    for factura in elegidas + [f for f in otras if f.periodo not in periodos]:
+        abono = min(resto, getattr(factura, "saldo", factura.valor))
         if abono:
             reparto.append((factura, abono))
         resto -= abono
@@ -66,12 +158,6 @@ def _repartir(cliente, valor, adelantar):
             f"Sobran {pesos(resto)} después de pagar lo que debe {cliente}. Si es un adelanto, "
             "marca la casilla para guardarlo en los próximos meses."
         )
-    if resto:
-        for factura in meses_por_adelantar(cliente):
-            abono = min(resto, factura.valor)
-            if abono:
-                reparto.append((factura, abono))
-            resto -= abono
     if resto:
         if not cliente.valor_mensual or cliente.estado != Cliente.Estado.ACTIVO:
             raise ValidationError(
@@ -86,13 +172,17 @@ def _repartir(cliente, valor, adelantar):
 
 @transaction.atomic
 def registrar(
-    cliente, valor, fecha, metodo, referencia, usuario, soporte=None, adelantar=False
+    cliente, valor, fecha, metodo, referencia, usuario, soporte=None, adelantar=False,
+    periodos=(),
 ):
-    """Registra un pago recibido, repartido entre facturas. Si algo falla, no guarda nada."""
+    """Registra un pago recibido, repartido entre facturas. Si algo falla, no guarda nada.
+
+    Con `periodos` cubre primero esos meses, aunque haya otros más antiguos por pagar.
+    """
     facturacion.exigir_referencia_nueva(metodo, referencia)
     # Bloquea al cliente para que dos pagos a la vez no adelanten el mismo mes.
     cliente = Cliente.objects.select_for_update().select_related("plan").get(pk=cliente.pk)
-    reparto = _repartir(cliente, valor, adelantar)
+    reparto = _repartir(cliente, valor, adelantar, periodos)
     grupo = uuid.uuid4()
     for factura, abono in reparto:
         if factura.pk is None:

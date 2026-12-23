@@ -72,7 +72,7 @@ def cliente(request, pk):
         request,
         "gestion/cuenta.html",
         {
-            "cliente": cliente, "meses": meses, "cantidad": cantidad, "cantidades": CANTIDADES,
+            "cliente": cliente, "meses": meses[::-1], "cantidad": cantidad, "cantidades": CANTIDADES,
             "hay_editables": any(not mes.fijo for mes in meses),
         },
     )

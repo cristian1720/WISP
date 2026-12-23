@@ -1,11 +1,12 @@
 import re
+from datetime import timedelta
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
-from django.db.models import F, Min, Q, Sum
-from django.db.models.functions import Coalesce
+from django.db.models import Count, F, Min, Q, Sum
+from django.db.models.functions import Coalesce, ExtractMonth, ExtractYear
 from django.urls import reverse
 from django.utils import timezone
 
@@ -146,19 +147,32 @@ class Plan(models.Model):
 
 class ClienteQuerySet(models.QuerySet):
     def por_revisar(self):
-        """Activos con meses anteriores a su primera factura que nadie ha revisado.
+        """Activos con meses anteriores sin factura que nadie ha revisado.
 
         De ellos no se sabe si deben, así que no conviene avisarles ni cortarles.
         """
         mes_actual = timezone.localdate().replace(day=1)
+        # El último mes completo puede estar todavía sin facturar: eso no es un hueco.
+        ultimo = (mes_actual - timedelta(days=1)).replace(day=1)
+        hasta_ultimo = (
+            ultimo.year * 12 + ultimo.month
+            - ExtractYear("primera_factura") * 12 - ExtractMonth("primera_factura")
+        )
         return (
             self.filter(
                 estado=Cliente.Estado.ACTIVO,
                 pagos_revisados=None,
                 fecha_instalacion__lt=mes_actual,
             )
-            .annotate(primera_factura=Min("facturas__periodo"))
-            .filter(Q(primera_factura=None) | Q(primera_factura__gt=F("fecha_instalacion")))
+            .annotate(
+                primera_factura=Min("facturas__periodo"),
+                facturados=Count("facturas", filter=Q(facturas__periodo__lt=ultimo)),
+            )
+            .filter(
+                Q(primera_factura=None)
+                | Q(primera_factura__gt=F("fecha_instalacion"))
+                | Q(facturados__lt=hasta_ultimo)
+            )
             .order_by("nombre", "pk")
         )
 
