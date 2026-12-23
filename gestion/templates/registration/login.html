@@ -1,0 +1,7 @@
+{% extends "gestion/base.html" %}
+{% block titulo %}Entrar{% endblock %}
+{% block contenido %}
+<form method="post" class="panel entrada">{% csrf_token %}<h1>{{ empresa }}</h1>
+  {% include "gestion/_campos.html" %}<input type="hidden" name="next" value="{{ next }}">
+  <button class="boton">Entrar</button></form>
+{% endblock %}

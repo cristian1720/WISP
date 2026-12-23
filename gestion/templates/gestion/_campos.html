@@ -1,0 +1,10 @@
+{{ form.non_field_errors }}
+{% for campo in form.hidden_fields %}{{ campo }}{% endfor %}
+{% for campo in form.visible_fields %}
+<div class="campo{% if campo.widget_type == 'checkbox' %} casilla{% endif %}">
+  <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+  {{ campo }}
+  {% if campo.help_text %}<small id="{{ campo.auto_id }}_helptext">{{ campo.help_text|safe }}</small>{% endif %}
+  {{ campo.errors }}
+</div>
+{% endfor %}

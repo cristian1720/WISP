@@ -1,0 +1,14 @@
+{% load formato %}<table>
+  <thead><tr><th>Número</th>{% if con_cliente %}<th>Cliente</th>{% endif %}<th>Mes</th><th>Vence</th><th class="num">Valor</th><th class="num">Saldo</th><th>Estado</th></tr></thead>
+  <tbody>
+  {% for f in facturas %}
+    <tr><td data-t="Número"><a href="{{ f.get_absolute_url }}">{{ f.numero }}</a></td>
+      {% if con_cliente %}<td data-t="Cliente"><a href="{{ f.cliente.get_absolute_url }}">{{ f.cliente }}</a></td>{% endif %}
+      <td data-t="Mes">{{ f.periodo|date:"M Y" }}</td>
+      <td data-t="Vence">{{ f.vencimiento|date:"d/m/Y" }}</td>
+      <td data-t="Valor" class="num">{{ f.valor|pesos }}</td>
+      <td data-t="Saldo" class="num">{% if f.anulada %}{{ 0|pesos }}{% else %}{{ f.saldo|pesos }}{% endif %}</td>
+      <td data-t="Estado">{% include "gestion/_estado.html" %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>

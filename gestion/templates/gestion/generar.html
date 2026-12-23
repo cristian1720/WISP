@@ -1,0 +1,35 @@
+{% extends "gestion/base.html" %}{% load formato %}
+{% block titulo %}Generar facturas{% endblock %}
+{% block contenido %}
+<div class="titulo"><h1>Generar facturas</h1></div>
+<form class="filtros">
+  <div class="campo"><label for="mes">Mes a facturar</label>{{ form.mes.errors }}<input type="month" id="mes" name="mes" value="{{ form.mes.value }}" required></div>
+  <button class="boton secundario">Cambiar mes</button>
+</form>
+{% if propuesta %}
+<section class="panel">
+  {% if propuesta.facturas %}
+  <h2>{{ propuesta.facturas|length }} factura{{ propuesta.facturas|length|pluralize }} por {{ propuesta.total|pesos }}</h2>
+  <form method="post" class="rejilla">{% csrf_token %}
+    <input type="hidden" name="mes" value="{{ form.mes.value }}">
+    <div class="campo"><label for="{{ form.vencimiento.id_for_label }}">{{ form.vencimiento.label }}</label>{{ form.vencimiento }}{{ form.vencimiento.errors }}</div>
+    <div class="acciones"><button class="boton">Crear facturas</button></div>
+  </form>
+  <table>
+    <thead><tr><th>Cliente</th><th>Concepto</th><th class="num">Valor</th></tr></thead>
+    <tbody>{% for f in propuesta.facturas %}
+      <tr><td data-t="Cliente">{{ f.cliente }}</td><td data-t="Concepto">{{ f.concepto }}</td>
+      <td data-t="Valor" class="num">{{ f.valor|pesos }}{% if f.valor != f.cliente.valor_mensual %} <small>(días usados)</small>{% endif %}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p>No hay facturas nuevas por crear en este mes.</p>{% endif %}
+</section>
+{% if propuesta.omitidos %}
+<section class="panel"><details {% if not propuesta.facturas %}open{% endif %}>
+  <summary>{{ propuesta.omitidos|length }} cliente{{ propuesta.omitidos|length|pluralize }} sin factura nueva</summary>
+  <table><thead><tr><th>Cliente</th><th>Motivo</th></tr></thead>
+  <tbody>{% for cliente, motivo in propuesta.omitidos %}<tr><td data-t="Cliente">{{ cliente }}</td><td data-t="Motivo">{{ motivo }}</td></tr>{% endfor %}</tbody></table>
+</details></section>
+{% endif %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "gestion/base.html" %}{% load formato %}
+{% block titulo %}Pagos{% endblock %}
+{% block contenido %}
+<div class="titulo"><h1>Pagos</h1></div>
+<form class="filtros">{% include "gestion/_campos.html" with form=filtro %}<button class="boton secundario">Filtrar</button></form>
+<section class="panel">
+  <h2>Total recibido: {{ total|pesos }}</h2>
+  {% if pagina.object_list %}
+  <table>
+    <thead><tr><th>Fecha</th><th>Cliente</th><th>Factura</th><th>Medio</th><th>Referencia</th><th class="num">Valor</th></tr></thead>
+    <tbody>{% for p in pagina %}
+      <tr {% if p.anulado %}class="tachado"{% endif %}><td data-t="Fecha">{{ p.fecha|date:"d/m/Y" }}</td>
+      <td data-t="Cliente">{{ p.factura.cliente }}</td>
+      <td data-t="Factura"><a href="{{ p.factura.get_absolute_url }}">{{ p.factura.numero }}</a></td>
+      <td data-t="Medio">{{ p.get_metodo_display }}</td>
+      <td data-t="Referencia">{{ p.referencia|default:"Sin referencia" }}</td>
+      <td data-t="Valor" class="num">{{ p.valor|pesos }}{% if p.anulado %} (anulado){% endif %}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="tenue">No hay pagos con estos filtros.</p>{% endif %}
+  {% include "gestion/_paginas.html" %}
+</section>
+{% endblock %}

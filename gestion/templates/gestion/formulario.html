@@ -1,0 +1,8 @@
+{% extends "gestion/base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block contenido %}
+<div class="titulo"><h1>{{ titulo }}</h1></div>
+{% if sin_planes %}<p class="aviso warning">Primero <a href="{% url 'plan_nuevo' %}">crea un plan</a>.</p>{% endif %}
+<form method="post" class="panel rejilla">{% csrf_token %}{% include "gestion/_campos.html" %}
+  <div class="acciones"><button class="boton">Guardar</button><a href="{{ volver }}">Cancelar</a></div></form>
+{% endblock %}

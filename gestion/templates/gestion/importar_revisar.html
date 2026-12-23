@@ -1,0 +1,27 @@
+{% extends "gestion/base.html" %}{% load formato %}
+{% block titulo %}Revisar importación{% endblock %}
+{% block contenido %}
+<div class="titulo"><h1>Revisar importación</h1></div>
+<section class="cifras" aria-label="Resumen de la importación">
+  <div class="cifra"><span>Clientes nuevos</span><strong>{{ conteo.crear }}</strong></div>
+  <div class="cifra"><span>Se actualizan</span><strong>{{ conteo.actualizar }}</strong></div>
+  <div class="cifra"><span>Sin cambios</span><strong>{{ conteo.igual }}</strong></div>
+  <div class="cifra"><span>Con error</span><strong>{{ conteo.error }}</strong></div>
+</section>
+{% if conteo.error %}<p class="aviso warning">Las filas con error no se guardan. Corrígelas en la hoja y vuelve a subirla.</p>{% endif %}
+<form method="post" class="acciones">{% csrf_token %}
+  {% if guardables %}<button class="boton">Guardar {{ guardables }} cliente{{ guardables|pluralize }}</button>{% endif %}
+  <a href="{% url 'importar' %}">Subir otro archivo</a></form>
+<section class="panel">
+  <table>
+    <thead><tr><th>Fila</th><th>Nombre</th><th>Plan</th><th class="num">Valor</th><th>Instalación</th><th>IP</th><th>Resultado</th></tr></thead>
+    <tbody>{% for i in analisis %}
+      <tr><td data-t="Fila">{{ i.fila.fila }}</td><td data-t="Nombre">{{ i.fila.nombre|default:"Vacío" }}</td>
+      <td data-t="Plan">{{ i.fila.plan|default:"Vacío" }}</td>
+      <td data-t="Valor" class="num">{% if i.fila.valor is not None %}{{ i.fila.valor|pesos }}{% else %}Vacío{% endif %}</td>
+      <td data-t="Instalación">{{ i.fila.fecha|fecha_iso|default:"Vacío" }}</td><td data-t="IP">{{ i.fila.ip|default:"Vacío" }}</td>
+      <td data-t="Resultado">{% if i.accion == "error" %}<span class="estado vencida">Error</span> {{ i.errores|join:". " }}{% elif i.accion == "crear" %}Nuevo{% elif i.accion == "igual" %}Sin cambios{% else %}Se actualiza{% endif %}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

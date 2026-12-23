@@ -1,0 +1,42 @@
+{% extends "gestion/base.html" %}{% load formato %}
+{% block contenido %}
+<div class="titulo"><h1>{{ mes|date:"F \d\e Y"|capfirst }}</h1>
+  <a class="boton" href="{% url 'generar' %}">Generar facturas</a></div>
+
+{% if not clientes.total %}
+<section class="panel vacio">
+  <h2>Empieza por tus clientes</h2>
+  <p>Sube tu hoja de Excel y los clientes y planes se crean solos.</p>
+  <a class="boton" href="{% url 'importar' %}">Importar clientes</a>
+</section>
+{% else %}
+<section class="cifras" aria-label="Resumen">
+  <div class="cifra"><span>Facturado este mes</span><strong>{{ facturado.total|pesos }}</strong><small>{{ facturado.cantidad }} factura{{ facturado.cantidad|pluralize }}</small></div>
+  <div class="cifra"><span>Recibido este mes</span><strong>{{ recaudado.total|pesos }}</strong><small>{{ recaudado.cantidad }} pago{{ recaudado.cantidad|pluralize }}</small></div>
+  <a class="cifra" href="{% url 'facturas' %}?estado=pendiente"><span>Pendiente por cobrar</span><strong>{{ pendiente.total|pesos }}</strong><small>{{ pendiente.cantidad }} factura{{ pendiente.cantidad|pluralize }} a tiempo</small></a>
+  <a class="cifra" href="{% url 'facturas' %}?estado=vencida"><span>Vencido</span><strong>{{ vencido.total|pesos }}</strong><small>{{ vencido.cantidad }} factura{{ vencido.cantidad|pluralize }}</small></a>
+</section>
+
+{% if sin_telefono %}
+<p class="aviso warning">{{ sin_telefono }} de {{ clientes.activos }} clientes activos no tienen WhatsApp guardado. Lo necesitarán para recibir recordatorios.</p>
+{% endif %}
+
+<section class="panel">
+  <h2>Facturas vencidas</h2>
+  {% if vencidas %}
+  <table>
+    <thead><tr><th>Cliente</th><th>Mes</th><th>Venció</th><th class="num">Debe</th></tr></thead>
+    <tbody>
+    {% for f in vencidas %}
+      <tr><td data-t="Cliente"><a href="{{ f.get_absolute_url }}">{{ f.cliente }}</a></td>
+        <td data-t="Mes">{{ f.periodo|date:"M Y" }}</td>
+        <td data-t="Venció">{{ f.vencimiento|date:"d/m/Y" }}</td>
+        <td data-t="Debe" class="num">{{ f.saldo|pesos }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if vencido.cantidad > 10 %}<p><a href="{% url 'facturas' %}?estado=vencida">Ver las {{ vencido.cantidad }} vencidas</a></p>{% endif %}
+  {% else %}<p class="tenue">No hay facturas vencidas.</p>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

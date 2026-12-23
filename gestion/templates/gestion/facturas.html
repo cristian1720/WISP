@@ -1,0 +1,11 @@
+{% extends "gestion/base.html" %}
+{% block titulo %}Facturas{% endblock %}
+{% block contenido %}
+<div class="titulo"><h1>Facturas</h1><a class="boton" href="{% url 'generar' %}">Generar facturas</a></div>
+<form class="filtros">{% include "gestion/_campos.html" with form=filtro %}<button class="boton secundario">Filtrar</button></form>
+<section class="panel">
+  <p class="tenue">{{ pagina.paginator.count }} factura{{ pagina.paginator.count|pluralize }}</p>
+  {% if pagina.object_list %}{% include "gestion/_facturas.html" with facturas=pagina con_cliente=True %}{% endif %}
+  {% include "gestion/_paginas.html" %}
+</section>
+{% endblock %}

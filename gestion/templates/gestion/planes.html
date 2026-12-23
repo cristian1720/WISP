@@ -1,0 +1,13 @@
+{% extends "gestion/base.html" %}{% load formato %}
+{% block titulo %}Planes{% endblock %}
+{% block contenido %}
+<div class="titulo"><h1>Planes</h1><a class="boton" href="{% url 'plan_nuevo' %}">Nuevo plan</a></div>
+<section class="panel">
+  {% if planes %}
+  <table><thead><tr><th>Plan</th><th class="num">Valor mensual</th><th class="num">Clientes activos</th></tr></thead>
+  <tbody>{% for p in planes %}<tr><td data-t="Plan"><a href="{% url 'plan_editar' p.pk %}">{{ p }}</a></td>
+    <td data-t="Valor mensual" class="num">{{ p.valor|pesos }}</td>
+    <td data-t="Clientes activos" class="num">{{ p.activos }}</td></tr>{% endfor %}</tbody></table>
+  {% else %}<p class="tenue">Aún no hay planes. También se crean solos al importar la hoja de clientes.</p>{% endif %}
+</section>
+{% endblock %}

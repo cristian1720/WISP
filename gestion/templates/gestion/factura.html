@@ -1,0 +1,49 @@
+{% extends "gestion/base.html" %}{% load formato %}
+{% block titulo %}Factura {{ factura.numero }}{% endblock %}
+{% block contenido %}
+<div class="titulo"><h1>Factura {{ factura.numero }}</h1>
+  <button class="boton secundario" type="button" onclick="print()">Imprimir</button>
+  <a class="boton secundario" href="{% url 'factura_editar' factura.pk %}">Editar</a></div>
+<section class="panel">
+  <p class="solo-impreso"><strong>{{ empresa }}</strong></p>
+  <dl>
+    <div><dt>Estado</dt><dd>{% include "gestion/_estado.html" with f=factura %}</dd></div>
+    <div><dt>Cliente</dt><dd><a href="{{ factura.cliente.get_absolute_url }}">{{ factura.cliente }}</a></dd></div>
+    <div><dt>Concepto</dt><dd>{{ factura.concepto }}</dd></div>
+    <div><dt>Emitida</dt><dd>{{ factura.emision|date:"d/m/Y" }}</dd></div>
+    <div><dt>Pagar hasta el</dt><dd>{{ factura.vencimiento|date:"d/m/Y" }}</dd></div>
+    <div><dt>Valor</dt><dd>{{ factura.valor|pesos }}</dd></div>
+    <div><dt>Pagado</dt><dd>{{ factura.pagado|pesos }}</dd></div>
+    {% if not factura.anulada %}<div><dt>Saldo</dt><dd><strong>{{ factura.saldo|pesos }}</strong></dd></div>{% endif %}
+  </dl>
+</section>
+{% if recibe_pagos %}
+<section class="panel no-imprimir">
+  <h2>Registrar pago</h2>
+  <form method="post" class="rejilla">{% csrf_token %}{% include "gestion/_campos.html" %}
+    <div class="acciones"><button class="boton">Registrar pago</button></div></form>
+</section>
+{% endif %}
+{% if pagos %}
+<section class="panel">
+  <h2>Pagos</h2>
+  <table>
+    <thead><tr><th>Fecha</th><th>Medio</th><th>Referencia</th><th>Registró</th><th class="num">Valor</th><th class="no-imprimir"><span class="oculto">Acciones</span></th></tr></thead>
+    <tbody>
+    {% for p in pagos %}
+      <tr {% if p.anulado %}class="tachado"{% endif %}><td data-t="Fecha">{{ p.fecha|date:"d/m/Y" }}</td>
+        <td data-t="Medio">{{ p.get_metodo_display }}</td>
+        <td data-t="Referencia">{{ p.referencia|default:"Sin referencia" }}</td>
+        <td data-t="Registró">{{ p.registrado_por }}</td>
+        <td data-t="Valor" class="num">{{ p.valor|pesos }}</td>
+        <td class="no-imprimir num">{% if p.anulado %}Anulado{% else %}<form method="post" action="{% url 'pago_anular' p.pk %}" onsubmit="return confirm('¿Anular este pago?')">{% csrf_token %}<button class="enlace">Anular</button></form>{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+{% if factura.anulada or not factura.pagado %}
+<form method="post" class="no-imprimir" action="{% url 'factura_anular' factura.pk %}">{% csrf_token %}
+  <button class="enlace">{% if factura.anulada %}Reactivar factura{% else %}Anular factura{% endif %}</button></form>
+{% endif %}
+{% endblock %}

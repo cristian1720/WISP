@@ -1,0 +1,23 @@
+{% extends "gestion/base.html" %}{% load formato %}
+{% block titulo %}{{ cliente }}{% endblock %}
+{% block contenido %}
+<div class="titulo"><h1>{{ cliente }}</h1>
+  <a class="boton secundario" href="{% url 'cliente_editar' cliente.pk %}">Editar</a></div>
+<section class="panel">
+  <dl>
+    <div><dt>Estado</dt><dd><span class="estado {{ cliente.estado }}">{{ cliente.get_estado_display }}</span></dd></div>
+    <div><dt>Plan</dt><dd>{{ cliente.plan }}</dd></div>
+    <div><dt>Paga al mes</dt><dd>{{ cliente.valor_mensual|pesos }}</dd></div>
+    <div><dt>Debe hoy</dt><dd>{{ deuda|pesos }}</dd></div>
+    <div><dt>WhatsApp</dt><dd>{{ cliente.telefono|default:"Sin número" }}</dd></div>
+    <div><dt>Dirección IP</dt><dd>{{ cliente.ip|default:"Sin IP" }}</dd></div>
+    <div><dt>Instalación</dt><dd>{{ cliente.fecha_instalacion|date:"d/m/Y" }}</dd></div>
+  </dl>
+  {% if cliente.notas %}<p>{{ cliente.notas|linebreaksbr }}</p>{% endif %}
+</section>
+<section class="panel">
+  <h2>Facturas</h2>
+  {% if facturas %}{% include "gestion/_facturas.html" with facturas=facturas %}
+  {% else %}<p class="tenue">Todavía no tiene facturas.</p>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,49 @@
+from django.contrib import messages
+from django.db.models import Count, Q, Sum
+from django.shortcuts import redirect, render
+from django.utils import timezone
+
+from ..forms import ConfiguracionForm
+from ..models import Cliente, Configuracion, Factura, Pago
+
+
+def inicio(request):
+    hoy = timezone.localdate()
+    mes = hoy.replace(day=1)
+    facturas = Factura.objects.con_saldo()
+    vencidas = facturas.por_estado(Factura.VENCIDA).select_related("cliente")
+    pendientes = facturas.por_estado(Factura.PENDIENTE)
+
+    def resumen(consulta):
+        # aggregate no puede sumar sobre una anotación que ya es una suma.
+        saldos = list(consulta.values_list("saldo", flat=True))
+        return {"total": sum(saldos), "cantidad": len(saldos)}
+
+    contexto = {
+        "mes": mes,
+        "facturado": Factura.objects.vigentes()
+        .filter(periodo=mes)
+        .aggregate(total=Sum("valor"), cantidad=Count("pk")),
+        "recaudado": Pago.objects.filter(
+            anulado=False, fecha__year=mes.year, fecha__month=mes.month
+        ).aggregate(total=Sum("valor"), cantidad=Count("pk")),
+        "pendiente": resumen(pendientes),
+        "vencido": resumen(vencidas),
+        "clientes": Cliente.objects.aggregate(
+            activos=Count("pk", filter=Q(estado=Cliente.Estado.ACTIVO)), total=Count("pk")
+        ),
+        "sin_telefono": Cliente.objects.filter(
+            estado=Cliente.Estado.ACTIVO, telefono=""
+        ).count(),
+        "vencidas": vencidas.order_by("vencimiento", "cliente__nombre")[:10],
+    }
+    return render(request, "gestion/inicio.html", contexto)
+
+
+def ajustes(request):
+    form = ConfiguracionForm(request.POST or None, instance=Configuracion.actual())
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Ajustes guardados.")
+        return redirect("ajustes")
+    return render(request, "gestion/ajustes.html", {"form": form})

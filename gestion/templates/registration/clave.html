@@ -1,0 +1,7 @@
+{% extends "gestion/base.html" %}
+{% block titulo %}Cambiar contraseña{% endblock %}
+{% block contenido %}
+<div class="titulo"><h1>Cambiar contraseña</h1></div>
+<form method="post" class="panel entrada-ancha">{% csrf_token %}{% include "gestion/_campos.html" %}
+  <div class="acciones"><button class="boton">Guardar</button><a href="{% url 'ajustes' %}">Cancelar</a></div></form>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "gestion/base.html" %}
+{% block titulo %}Importar clientes{% endblock %}
+{% block contenido %}
+<div class="titulo"><h1>Importar clientes</h1></div>
+<section class="panel">
+  <p>La hoja debe tener una fila de títulos con <strong>nombre</strong>, <strong>plan</strong>, <strong>valor a pagar</strong>, <strong>fecha de instalación</strong> y <strong>dirección IP</strong>. Si agregas <strong>WhatsApp</strong>, también se guarda.</p>
+  <p>Antes de guardar verás qué cambia. Puedes subir la misma hoja otra vez para actualizar datos sin duplicar clientes.</p>
+  <form method="post" enctype="multipart/form-data">{% csrf_token %}{% include "gestion/_campos.html" %}
+    <div class="acciones"><button class="boton">Revisar archivo</button><a href="{% url 'importar_plantilla' %}">Descargar plantilla</a></div></form>
+</section>
+{% endblock %}

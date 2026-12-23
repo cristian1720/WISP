@@ -1,0 +1,15 @@
+# Entorno y archivos generados
+venv/
+.venv/
+__pycache__/
+*.pyc
+/staticfiles/
+.env
+
+# Datos reales: nunca deben subir al repositorio
+*.sqlite3
+*.sqlite3-journal
+*.xlsx
+*.xls
+*.csv
+!datos_ejemplo/clientes_ejemplo.csv

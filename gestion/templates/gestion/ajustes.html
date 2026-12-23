@@ -1,0 +1,7 @@
+{% extends "gestion/base.html" %}
+{% block titulo %}Ajustes{% endblock %}
+{% block contenido %}
+<div class="titulo"><h1>Ajustes</h1><a class="boton secundario" href="{% url 'clave' %}">Cambiar contraseña</a></div>
+<form method="post" class="panel rejilla">{% csrf_token %}{% include "gestion/_campos.html" %}
+  <div class="acciones"><button class="boton">Guardar</button></div></form>
+{% endblock %}
