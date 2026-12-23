@@ -17,6 +17,7 @@
   <a class="cifra" href="{% url 'facturas' %}?estado=vencida"><span>Vencido</span><strong>{{ vencido.total|pesos }}</strong><small>{{ vencido.cantidad }} factura{{ vencido.cantidad|pluralize }}</small></a>
 </section>
 
+{% if soportes %}<p class="aviso">Tienes <a href="{% url 'soportes' %}">{{ soportes }} soporte{{ soportes|pluralize }} por confirmar</a>.</p>{% endif %}
 {% if sin_telefono %}
 <p class="aviso warning">{{ sin_telefono }} de {{ clientes.activos }} clientes activos no tienen WhatsApp guardado. Lo necesitarán para recibir recordatorios.</p>
 {% endif %}

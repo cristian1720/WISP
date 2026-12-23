@@ -33,7 +33,7 @@
     {% for p in pagos %}
       <tr {% if p.anulado %}class="tachado"{% endif %}><td data-t="Fecha">{{ p.fecha|date:"d/m/Y" }}</td>
         <td data-t="Medio">{{ p.get_metodo_display }}</td>
-        <td data-t="Referencia">{{ p.referencia|default:"Sin referencia" }}</td>
+        <td data-t="Referencia">{{ p.referencia|default:"Sin referencia" }}{% if p.soporte_id %} <a class="no-imprimir" href="{% url 'soporte' p.soporte_id %}">Ver soporte</a>{% endif %}</td>
         <td data-t="Registró">{{ p.registrado_por }}</td>
         <td data-t="Valor" class="num">{{ p.valor|pesos }}</td>
         <td class="no-imprimir num">{% if p.anulado %}Anulado{% else %}<form method="post" action="{% url 'pago_anular' p.pk %}" onsubmit="return confirm('¿Anular este pago?')">{% csrf_token %}<button class="enlace">Anular</button></form>{% endif %}</td></tr>

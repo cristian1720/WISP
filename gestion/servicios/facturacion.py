@@ -9,7 +9,7 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.formats import date_format
 
-from ..models import Cliente, Configuracion, Factura
+from ..models import Cliente, Configuracion, Factura, Pago
 
 DIAS_DE_GRACIA = 5
 
@@ -111,8 +111,31 @@ def generar(periodo, vencimiento=None):
     return Factura.objects.count() - antes
 
 
+def exigir_referencia_nueva(metodo, referencia):
+    """Una transferencia solo se puede registrar una vez."""
+    if not referencia or metodo in (Pago.Metodo.EFECTIVO, Pago.Metodo.OTRO):
+        return
+    usado = (
+        Pago.objects.filter(referencia__iexact=referencia, anulado=False)
+        .select_related("factura__cliente")
+        .first()
+    )
+    if usado:
+        raise ValidationError(
+            f"La referencia {referencia} ya se usó en la factura {usado.factura.numero} "
+            f"de {usado.factura.cliente}."
+        )
+
+
 @transaction.atomic
 def registrar_pago(pago, factura_id):
+    """Registra un pago escrito a mano."""
+    exigir_referencia_nueva(pago.metodo, pago.referencia)
+    return guardar_pago(pago, factura_id)
+
+
+@transaction.atomic
+def guardar_pago(pago, factura_id):
     """Guarda el pago si no supera el saldo de la factura."""
     Factura.objects.select_for_update().get(pk=factura_id)
     factura = Factura.objects.con_saldo().get(pk=factura_id)

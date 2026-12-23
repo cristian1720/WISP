@@ -4,7 +4,7 @@ from django.shortcuts import redirect, render
 from django.utils import timezone
 
 from ..forms import ConfiguracionForm
-from ..models import Cliente, Configuracion, Factura, Pago
+from ..models import Cliente, Configuracion, Factura, Pago, Soporte
 
 
 def inicio(request):
@@ -35,6 +35,7 @@ def inicio(request):
         "sin_telefono": Cliente.objects.filter(
             estado=Cliente.Estado.ACTIVO, telefono=""
         ).count(),
+        "soportes": Soporte.por_estado(Soporte.PENDIENTE).count(),
         "vencidas": vencidas.order_by("vencimiento", "cliente__nombre")[:10],
     }
     return render(request, "gestion/inicio.html", contexto)

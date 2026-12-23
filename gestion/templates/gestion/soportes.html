@@ -1,0 +1,26 @@
+{% extends "gestion/base.html" %}{% load formato %}
+{% block titulo %}Soportes{% endblock %}
+{% block contenido %}
+<div class="titulo"><h1>Soportes de pago</h1></div>
+<section class="panel">
+  <form method="post" enctype="multipart/form-data" onsubmit="this.querySelector('button').textContent='Leyendo las fotos…'">{% csrf_token %}{% include "gestion/_campos.html" %}
+    <button class="boton">Subir y leer</button></form>
+</section>
+<nav class="pestanas" aria-label="Estado">{% for clave, texto in estados %}
+  <a href="?estado={{ clave }}" {% if clave == estado %}aria-current="page"{% endif %}>{{ texto }}</a>{% endfor %}</nav>
+<section class="panel">
+  {% if filas %}
+  <table>
+    <thead><tr><th>Soporte</th><th>Cliente</th><th>Fecha del pago</th><th>Referencia</th><th class="num">Valor</th></tr></thead>
+    <tbody>{% for fila in filas %}{% with s=fila.soporte %}
+      <tr><td data-t="Soporte"><a href="{% url 'soporte' s.pk %}">{% if estado == 'pendiente' %}Revisar{% else %}Ver{% endif %}<span class="oculto"> soporte {{ s.pk }}</span></a></td>
+      <td data-t="Cliente">{{ fila.cliente|default:"Por elegir" }}</td>
+      <td data-t="Fecha del pago">{{ s.fecha|date:"d/m/Y"|default:"No se leyó" }}</td>
+      <td data-t="Referencia">{{ s.referencia|default:"No se leyó" }}</td>
+      <td data-t="Valor" class="num">{% if s.valor %}{{ s.valor|pesos }}{% else %}No se leyó{% endif %}</td></tr>{% endwith %}{% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="tenue">No hay soportes aquí.</p>{% endif %}
+  {% include "gestion/_paginas.html" %}
+</section>
+{% endblock %}

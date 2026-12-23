@@ -132,6 +132,41 @@ class PagoForm(forms.ModelForm):
         return fecha
 
 
+class EntradaDeFotos(forms.ClearableFileInput):
+    allow_multiple_selected = True
+
+
+class CampoFotos(forms.FileField):
+    """Varias fotos en un mismo campo."""
+
+    MAX_FOTOS = 20
+    MAX_BYTES = 10 * 1024 * 1024
+
+    def __init__(self, **kwargs):
+        atributos = {"accept": "image/jpeg,image/png,image/webp"}
+        super().__init__(widget=EntradaDeFotos(attrs=atributos), **kwargs)
+
+    def clean(self, data, initial=None):
+        fotos = [super(CampoFotos, self).clean(foto, initial) for foto in data or [None]]
+        if len(fotos) > self.MAX_FOTOS:
+            raise ValidationError(f"Sube máximo {self.MAX_FOTOS} fotos a la vez.")
+        if any(foto.size > self.MAX_BYTES for foto in fotos):
+            raise ValidationError("Cada foto puede pesar máximo 10 MB.")
+        return fotos
+
+
+class SubirSoportesForm(forms.Form):
+    fotos = CampoFotos(label="Fotos de los soportes")
+
+
+class ConfirmarSoporteForm(PagoForm):
+    cliente = forms.ModelChoiceField(
+        Cliente.objects.all(), empty_label="Elige el cliente"
+    )
+
+    field_order = ["cliente", "valor", "fecha", "metodo", "referencia"]
+
+
 class ConfiguracionForm(forms.ModelForm):
     class Meta:
         model = Configuracion

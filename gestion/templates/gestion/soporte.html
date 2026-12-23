@@ -1,0 +1,39 @@
+{% extends "gestion/base.html" %}{% load formato %}
+{% block titulo %}Soporte de pago{% endblock %}
+{% block contenido %}
+<div class="titulo"><h1>Soporte de pago</h1></div>
+{% if alerta %}<p class="aviso error"><strong>Posible soporte repetido.</strong> {{ alerta }}</p>{% endif %}
+<div class="revision">
+  <a class="foto" href="{% url 'soporte_foto' soporte.pk %}" target="_blank"><img src="{% url 'soporte_foto' soporte.pk %}" alt="Foto del soporte. Ábrela para ampliarla."></a>
+  <div>
+  {% if estado == 'pendiente' %}
+    <section class="panel">
+      <h2>Revisa y confirma</h2>
+      <form method="post">{% csrf_token %}{% include "gestion/_campos.html" %}
+        <p class="tenue">Antes de confirmar, comprueba en tu cuenta que el dinero llegó. Hay soportes falsos.</p>
+        <div class="acciones"><button class="boton">Confirmar pago</button></div></form>
+    </section>
+    {% if cliente %}<section class="panel">
+      <h2>{{ cliente }} debe</h2>
+      {% if motivo %}<p class="tenue">{{ motivo }}</p>{% endif %}
+      {% if por_pagar %}<table><tbody>{% for f in por_pagar %}<tr><td data-t="Mes">{{ f.periodo|date:"F Y"|capfirst }}</td><td data-t="Estado">{% include "gestion/_estado.html" %}</td><td data-t="Saldo" class="num">{{ f.saldo|pesos }}</td></tr>{% endfor %}</tbody></table>
+      <p class="tenue">El pago se aplica primero a la factura más antigua.</p>
+      {% else %}<p>No tiene facturas pendientes.</p>{% endif %}
+    </section>{% endif %}
+    <script>
+      // Al cambiar de cliente se recarga la página para mostrar lo que debe.
+      document.querySelector("[name=cliente]").addEventListener("change", (e) => {
+        const datos = new FormData(e.target.form);
+        datos.delete("csrfmiddlewaretoken");
+        location.search = new URLSearchParams(datos);
+      });
+    </script>
+  {% else %}
+    <section class="panel"><h2>{% if estado == 'confirmado' %}Pago confirmado{% else %}Soporte descartado{% endif %}</h2>
+      {% for p in pagos %}{% if not p.anulado %}<p>{{ p.factura.cliente }}, <a href="{{ p.factura.get_absolute_url }}">factura {{ p.factura.numero }}</a>: {{ p.valor|pesos }}</p>{% endif %}{% endfor %}
+    </section>
+  {% endif %}
+  {% if estado != 'confirmado' %}<form method="post" action="{% url 'soporte_descartar' soporte.pk %}">{% csrf_token %}<button class="enlace">{% if estado == 'descartado' %}Volver a dejar por confirmar{% else %}Descartar soporte{% endif %}</button></form>{% endif %}
+  </div>
+</div>
+{% endblock %}

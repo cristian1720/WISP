@@ -89,6 +89,9 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+# Fotos de soportes. Tienen datos personales: solo se entregan con sesión iniciada.
+MEDIA_ROOT = os.environ.get("WISP_ARCHIVOS", BASE_DIR / "archivos")
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 LOGIN_URL = "login"

@@ -167,6 +167,45 @@ class Factura(models.Model):
         return dict(self.ESTADOS)[self.estado]
 
 
+class Soporte(models.Model):
+    """Foto de un comprobante de pago enviada por un cliente."""
+
+    PENDIENTE, CONFIRMADO, DESCARTADO = "pendiente", "confirmado", "descartado"
+    ESTADOS = [
+        (PENDIENTE, "Por confirmar"),
+        (CONFIRMADO, "Confirmado"),
+        (DESCARTADO, "Descartado"),
+    ]
+
+    foto = models.FileField(upload_to="soportes/")
+    huella = models.CharField(max_length=64, unique=True, help_text="Evita subir la misma foto.")
+    texto = models.TextField(blank=True)
+    valor = models.PositiveIntegerField(null=True, blank=True)
+    fecha = models.DateField(null=True, blank=True)
+    referencia = models.CharField(max_length=80, blank=True)
+    metodo = models.CharField(max_length=15, blank=True)
+    descartado = models.BooleanField(default=False)
+    subido_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-creado", "-pk"]
+
+    @classmethod
+    def por_estado(cls, estado):
+        pagados = Pago.objects.filter(anulado=False, soporte__isnull=False).values("soporte")
+        if estado == cls.CONFIRMADO:
+            return cls.objects.filter(pk__in=pagados)
+        return cls.objects.filter(descartado=estado == cls.DESCARTADO).exclude(pk__in=pagados)
+
+    @property
+    def estado(self):
+        # Depende de los pagos: si se anulan, el soporte vuelve a quedar por confirmar.
+        if self.pagos.filter(anulado=False).exists():
+            return self.CONFIRMADO
+        return self.DESCARTADO if self.descartado else self.PENDIENTE
+
+
 class Pago(models.Model):
     class Metodo(models.TextChoices):
         EFECTIVO = "efectivo", "Efectivo"
@@ -183,6 +222,9 @@ class Pago(models.Model):
     registrado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     creado = models.DateTimeField(auto_now_add=True)
     anulado = models.BooleanField(default=False)
+    soporte = models.ForeignKey(
+        Soporte, on_delete=models.PROTECT, null=True, blank=True, related_name="pagos"
+    )
 
     class Meta:
         ordering = ["-fecha", "-pk"]

@@ -134,6 +134,11 @@ def pagos(request):
 @require_POST
 def anular_pago(request, pk):
     pago = get_object_or_404(Pago, pk=pk)
-    Pago.objects.filter(pk=pk).update(anulado=True)
-    messages.success(request, "Pago anulado. El valor vuelve a quedar pendiente.")
+    if pago.soporte_id:
+        # Un soporte puede cubrir varias facturas y se anula completo.
+        pago.soporte.pagos.update(anulado=True)
+        messages.success(request, "Pago anulado. Su soporte vuelve a quedar por confirmar.")
+    else:
+        Pago.objects.filter(pk=pk).update(anulado=True)
+        messages.success(request, "Pago anulado. El valor vuelve a quedar pendiente.")
     return redirect(pago.factura)

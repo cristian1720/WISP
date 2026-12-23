@@ -7,6 +7,7 @@ __pycache__/
 .env
 
 # Datos reales: nunca deben subir al repositorio
+/archivos/
 *.sqlite3
 *.sqlite3-journal
 *.xlsx
