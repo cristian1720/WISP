@@ -105,3 +105,55 @@ summary { cursor: pointer; }
 .atajo { border-bottom: 1px solid var(--linea); padding-bottom: 1rem; }
 .atajo small { flex: 1 1 260px; }
 #cuenta td select, #cuenta td input { max-width: 190px; min-height: 2.3rem; padding: .3rem .5rem; }
+
+/* Colores de cada estado de pago: el atraso va de claro a oscuro. */
+.al-dia { --tono: #1d8a4b; --tinta: #fff; --claro: #e2f3e8; --letra: #17683a; }
+.a-tiempo { --tono: #f2b632; --tinta: #17242b; --claro: #fdf1d3; --letra: #714400; }
+.debe-1 { --tono: #ee958a; --tinta: #17242b; --claro: #fde9e6; --letra: #97281f; }
+.debe-2 { --tono: #d24a3f; --tinta: #fff; --claro: #d24a3f; --letra: #fff; }
+.debe-3 { --tono: #8f1a15; --tinta: #fff; --claro: #8f1a15; --letra: #fff; }
+.por-revisar { --tono: #6b7f88; --tinta: #fff; --claro: #e6ebed; --letra: #40525a; }
+.sin-valor { --tono: #b9c5ca; --tinta: #17242b; --claro: #eef1f2; --letra: #40525a; }
+.tramos { display: flex; gap: 2px; height: 28px; margin-bottom: .9rem; }
+.tramo { flex: 1 1 0; min-width: 1.6rem; padding: 0 .5rem; border-radius: 4px; background: var(--tono); color: var(--tinta); font-weight: 700; font-size: .9rem; line-height: 28px; text-decoration: none; transition: opacity .15s, transform .15s; }
+.tramo:hover { transform: scaleY(1.15); }
+.filtrada .tramo:not([aria-current], :hover) { opacity: .3; }
+.grupos { display: flex; flex-wrap: wrap; gap: .5rem; }
+.grupos a { display: flex; align-items: center; gap: .4rem; padding: .4rem .75rem; border: 1px solid var(--linea); border-radius: 8px; color: inherit; text-decoration: none; }
+.grupos a:hover { border-color: var(--marca); }
+.grupos [aria-current] { background: var(--suave); border-color: var(--marca); }
+.grupos i { width: .8rem; height: .8rem; border-radius: 3px; background: var(--tono); }
+.etiqueta { display: inline-block; padding: .1rem .55rem; border-radius: 5px; background: var(--claro); color: var(--letra); font-size: .88rem; font-weight: 600; white-space: nowrap; }
+.meses { display: flex; flex-wrap: wrap; gap: .3rem; }
+.meses a { padding: .05rem .5rem; border: 1px solid; border-radius: 5px; font-size: .88rem; text-decoration: none; white-space: nowrap; }
+.meses a:hover { background: var(--suave); }
+.meses a::before { content: none; }
+#conteo { margin: 0 0 .5rem; }
+tr[hidden] { display: none; }
+
+.grafica { display: flex; gap: .6rem; }
+.eje { display: flex; flex-direction: column; justify-content: space-between; height: 200px; font-size: .8rem; line-height: 0; color: var(--tenue); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.columnas { flex: 1; display: flex; list-style: none; margin: 0; padding: 0; min-width: 0; }
+.columnas li { flex: 1; min-width: 0; }
+.columnas a { position: relative; display: block; color: var(--tenue); text-decoration: none; text-align: center; }
+.zona { display: flex; justify-content: center; align-items: flex-end; height: 200px; border-bottom: 1px solid #8b9aa0; }
+.columna { width: 60%; max-width: 24px; background: #00829b; border-radius: 4px 4px 0 0; }
+.columna.en-curso { background: #7fbdc9; }
+.columnas a:hover .zona, .columnas a:focus-visible .zona { background: var(--suave); }
+.mes { font-size: .85rem; }
+.globo { position: absolute; bottom: 100%; left: 50%; z-index: 2; translate: -50% 0; padding: .5rem .75rem; border-radius: 8px; background: var(--texto); color: #fff; font-size: .85rem; white-space: nowrap; pointer-events: none; display: none; }
+.globo strong { display: block; font-size: 1.05rem; }
+.columnas a:hover .globo, .columnas a:focus-visible .globo { display: block; }
+.columnas li:nth-last-child(-n+4) .globo { left: auto; right: 0; translate: 0 0; }
+.columnas li:first-child .globo { left: 0; right: auto; translate: 0 0; }
+@media (max-width: 700px) { .grupos { gap: .4rem; } .mes { font-size: .65rem; } .grupos a { padding: .3rem .55rem; font-size: .88rem; } }
+
+/* En pantallas anchas el menú va al lado izquierdo. */
+@media screen and (min-width: 1000px) {
+  .con-menu { display: grid; grid-template-columns: 210px minmax(0, 1fr); min-height: 100vh; }
+  .con-menu .barra { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 1rem; position: sticky; top: 0; height: 100vh; padding: 1rem .75rem; overflow-y: auto; background: #1c2b32; }
+  .con-menu .barra .marca { padding: .5rem .7rem; font-size: 1.1rem; }
+  .con-menu .barra nav { flex-direction: column; overflow: visible; }
+  .con-menu .barra nav [aria-current] { background: var(--marca); }
+  .con-menu main { width: 100%; }
+}

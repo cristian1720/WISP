@@ -17,6 +17,15 @@
   <a class="cifra" href="{% url 'facturas' %}?estado=vencida"><span>Vencido</span><strong>{{ vencido.total|pesos }}</strong><small>{{ vencido.cantidad }} factura{{ vencido.cantidad|pluralize }}</small></a>
 </section>
 
+<section class="panel">
+  <h2><a href="{% url 'estado' %}">Estado de los clientes</a></h2>
+  {% include "gestion/_grupos.html" %}
+</section>
+<section class="panel">
+  <h2><a href="{% url 'ingresos' %}">Ingreso mes a mes</a></h2>
+  {% include "gestion/_grafica.html" %}
+</section>
+
 {% if soportes %}<p class="aviso">Tienes <a href="{% url 'soportes' %}">{{ soportes }} soporte{{ soportes|pluralize }} por confirmar</a>.</p>{% endif %}
 {% if recordatorios %}<p class="aviso">Tienes <a href="{% url 'recordatorios' %}">{{ recordatorios }} recordatorio{{ recordatorios|pluralize }} por enviar</a>.</p>{% endif %}
 {% if atrasados %}<p class="aviso">Tienes <a href="{% url 'suspension' %}">{{ atrasados }} cliente{{ atrasados|pluralize }} con varios meses atrasados</a> sin aviso de suspensión.</p>{% endif %}

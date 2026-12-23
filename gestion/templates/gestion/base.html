@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="{% static 'gestion/estilo.css' %}">
   <link rel="icon" href="data:,">
 </head>
-<body>
+<body{% if user.is_authenticated %} class="con-menu"{% endif %}>
 {% if user.is_authenticated %}
 <header class="barra">
   <a class="marca" href="{% url 'inicio' %}">{{ empresa }}</a>
@@ -15,6 +15,8 @@
   <nav aria-label="Principal">
     <a href="{% url 'inicio' %}" {% if seccion == '/' %}aria-current="page"{% endif %}>Inicio</a>
     <a href="{% url 'clientes' %}" {% if '/clientes/' in seccion or '/cuentas/' in seccion %}aria-current="page"{% endif %}>Clientes</a>
+    <a href="{% url 'estado' %}" {% if '/estado/' in seccion %}aria-current="page"{% endif %}>Estado de pagos</a>
+    <a href="{% url 'ingresos' %}" {% if '/ingresos/' in seccion %}aria-current="page"{% endif %}>Ingresos</a>
     <a href="{% url 'facturas' %}" {% if '/facturas/' in seccion %}aria-current="page"{% endif %}>Facturas</a>
     <a href="{% url 'pagos' %}" {% if '/pagos/' in seccion %}aria-current="page"{% endif %}>Pagos</a>
     <a href="{% url 'soportes' %}" {% if '/soportes/' in seccion %}aria-current="page"{% endif %}>Soportes</a>

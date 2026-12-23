@@ -1,0 +1,26 @@
+{% extends "gestion/base.html" %}{% load formato %}
+{% block titulo %}Ingresos{% endblock %}
+{% block contenido %}
+<div class="titulo"><h1>Ingresos de {{ anio }}</h1></div>
+{% if anios|length > 1 %}<nav class="pestanas" aria-label="Año">
+  {% for a in anios %}<a href="?anio={{ a }}" {% if a == anio %}aria-current="page"{% endif %}>{{ a }}</a>{% endfor %}</nav>{% endif %}
+<section class="cifras" aria-label="Resumen">
+  <div class="cifra"><span>Recibido en {{ anio }}</span><strong>{{ ingresos.total|pesos }}</strong></div>
+  {% if ingresos.mejor %}<div class="cifra"><span>Mejor mes</span><strong>{{ ingresos.mejor.total|pesos }}</strong><small>{{ ingresos.mejor.periodo|date:"F"|capfirst }}</small></div>{% endif %}
+</section>
+{% if ingresos.puesto_al_dia %}<p class="aviso">{{ ingresos.puesto_al_dia|pesos }} vienen de «Poner al día». Como no se sabe qué día pagaron, se cuentan en la fecha límite de cada factura.</p>{% endif %}
+<section class="panel">
+  <h2>Recibido cada mes</h2>
+  {% include "gestion/_grafica.html" %}
+  {% if ingresos.total %}<p class="tenue">Toca un mes para ver sus pagos.</p>
+  <table>
+    <thead><tr><th>Mes</th><th class="num">Pagos</th><th class="num">De «Poner al día»</th><th class="num">Recibido</th></tr></thead>
+    <tbody>{% for m in ingresos.meses reversed %}
+      <tr><td data-t="Mes"><a href="{% url 'pagos' %}?mes={{ m.periodo|date:'Y-m' }}">{{ m.periodo|date:"F"|capfirst }}</a>{% if m.en_curso %} <small>en curso</small>{% endif %}</td>
+      <td data-t="Pagos" class="num">{{ m.cantidad }}</td>
+      <td data-t="De «Poner al día»" class="num">{{ m.puesto_al_dia|pesos }}</td>
+      <td data-t="Recibido" class="num">{{ m.total|pesos }}</td></tr>{% endfor %}
+    </tbody>
+  </table>{% endif %}
+</section>
+{% endblock %}
