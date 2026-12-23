@@ -139,7 +139,8 @@ def exigir_referencia_nueva(metodo, referencia):
     if usado:
         raise ValidationError(
             f"La referencia {referencia} ya se usó en la factura {usado.factura.numero} "
-            f"de {usado.factura.cliente}."
+            f"de {usado.factura.cliente}. Si con ese comprobante pagó varios meses, anula ese pago "
+            "y regístralo una sola vez, marcando todos los meses."
         )
 
 

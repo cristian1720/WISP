@@ -75,7 +75,8 @@ class AdelantosTest(Base):
     def test_un_adelanto_no_saca_de_por_revisar(self):
         Cliente.objects.update(pagos_revisados=None)
         self.assertContains(self.client.get(f"/clientes/{self.ana.pk}/pago/"), "sin revisar")
-        self.pagar(120000)
+        self.assertContains(self.pagar(120000), "Marca en el calendario")
+        self.pagar(120000, mes=["2026-02", "2026-03"])
         self.assertIn(self.ana, Cliente.objects.por_revisar())
         self.assertEqual(self.cuenta().grupo, "por-revisar")
 
@@ -93,16 +94,16 @@ class AdelantosTest(Base):
 
     def test_cliente_nuevo_paga_el_mes_en_que_llega(self):
         eva = self.crear_cliente("Eva", instalado=date(2026, 3, 17))
-        pagos.registrar(eva, 89000, date(2026, 3, 5), "efectivo", "", self.usuario, adelantar=True)
+        pagos.registrar(eva, 89000, date(2026, 3, 5), "efectivo", "", self.usuario)
         self.assertEqual(self.facturas(), {"2026-03": ("pagada", 0), "2026-04": ("pagada", 0)})
 
-    def test_soporte_pide_confirmar_el_adelanto(self):
+    def test_soporte_solo_adelanta_los_meses_marcados(self):
         soporte = Soporte.objects.create(foto="x.png", huella="x", subido_por=self.usuario)
         facturacion.generar(date(2026, 2, 1))
         datos = (soporte.pk, self.ana, 120000, date(2026, 3, 5), "nequi", "M1", self.usuario)
         with self.assertRaisesMessage(ValidationError, "Sobran $ 60.000"):
-            soportes.confirmar(*datos)
+            soportes.confirmar(*datos, [date(2026, 2, 1)])
         self.assertEqual(Pago.objects.count(), 0)
-        soportes.confirmar(*datos, adelantar=True)
+        soportes.confirmar(*datos, [date(2026, 2, 1), date(2026, 3, 1)])
         self.assertEqual(self.facturas()["2026-03"], ("pagada", 0))
         self.assertEqual(soporte.estado, "confirmado")

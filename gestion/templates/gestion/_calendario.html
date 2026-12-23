@@ -1,0 +1,15 @@
+{% load formato %}<div class="titulo cabeza"><h2>Toca los meses que paga</h2>
+  <div class="campo"><label for="anio">Año</label><select id="anio">{% for n, casillas, deben in anios %}<option value="{{ n }}" {% if n == anio %}selected{% endif %}>{{ n }}{% if deben %} (debe {{ deben }}){% endif %}</option>{% endfor %}</select></div></div>
+{% for n, casillas, deben in anios %}
+<fieldset class="calendario" data-anio="{{ n }}"><legend class="oculto">{{ n }}</legend>
+  {% for c in casillas %}{% if c.se_paga %}
+  <label class="casilla-mes mes-{{ c.tipo }}"><input type="checkbox" name="mes" value="{{ c.clave }}" {% if c.clave in elegidos %}checked{% endif %}>
+    <strong>{{ c.periodo|date:"F"|capfirst }}</strong><span>{{ c.texto }}</span><span class="num">{{ c.valor|pesos }}</span></label>
+  {% elif c.factura %}
+  <a class="casilla-mes mes-{{ c.tipo }}" href="{{ c.factura.get_absolute_url }}"><strong>{{ c.periodo|date:"F"|capfirst }}</strong><span>{{ c.texto }}</span>{% if c.valor %}<span class="num">{{ c.valor|pesos }}</span>{% endif %}</a>
+  {% else %}
+  <div class="casilla-mes mes-fuera"><strong>{{ c.periodo|date:"F"|capfirst }}</strong><span>{{ c.texto }}</span></div>
+  {% endif %}{% endfor %}
+</fieldset>
+{% endfor %}
+<div class="atajos" id="atajos"></div>

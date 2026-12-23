@@ -82,11 +82,12 @@ def proponer_cliente(soporte):
 
 
 @transaction.atomic
-def confirmar(soporte_id, cliente, valor, fecha, metodo, referencia, usuario, adelantar=False):
-    """Registra los pagos del soporte. Si algo falla, no guarda nada."""
+def confirmar(soporte_id, cliente, valor, fecha, metodo, referencia, usuario, periodos):
+    """Registra un solo pago, repartido entre los meses marcados. Si algo falla, no guarda nada."""
     soporte = Soporte.objects.select_for_update().get(pk=soporte_id)
     if soporte.estado != Soporte.PENDIENTE:
         raise ValidationError("Este soporte ya no está por confirmar.")
     return pagos.registrar(
-        cliente, valor, fecha, metodo, referencia, usuario, soporte=soporte, adelantar=adelantar
+        cliente, valor, fecha, metodo, referencia, usuario, soporte=soporte,
+        periodos=periodos, solo_marcados=True,
     )

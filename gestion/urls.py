@@ -40,5 +40,6 @@ urlpatterns = [
     ),
     path("recordatorios/factura/<int:pk>/", recordatorios.enviar, name="recordatorio_enviar"),
     path("recordatorios/<int:pk>/deshacer/", recordatorios.deshacer, name="recordatorio_deshacer"),
+    path("pagos/corregir/", facturas.corregir_pagos, name="pagos_corregir"),
     path("pagos/<int:pk>/anular/", facturas.anular_pago, name="pago_anular"),
 ]

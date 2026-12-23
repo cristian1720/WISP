@@ -99,7 +99,7 @@ class SoportesTest(Base):
 
     def confirmar(self, soporte, **cambios):
         datos = {"cliente": self.ana.pk, "valor": 60000, "fecha": "2026-03-04", "metodo": "nequi",
-                 "referencia": "M12345678", **cambios}
+                 "referencia": "M12345678", "mes": ["2026-01"], **cambios}
         return self.client.post(f"/soportes/{soporte.pk}/", datos, follow=True)
 
     def test_subir_no_registra_pago(self):
@@ -143,7 +143,7 @@ class SoportesTest(Base):
     def test_un_soporte_paga_varios_meses_y_se_anula_completo(self):
         self.subir(imagen())
         soporte = Soporte.objects.get()
-        self.confirmar(soporte, valor=100000)
+        self.confirmar(soporte, valor=100000, mes=["2026-01", "2026-02"])
         saldos = Factura.objects.con_saldo().filter(cliente=self.ana).values_list("saldo", flat=True)
         self.assertEqual(sorted(saldos), [0, 20000])
         self.client.post(f"/pagos/{Pago.objects.first().pk}/anular/")
@@ -155,7 +155,7 @@ class SoportesTest(Base):
     def test_rechaza_referencia_usada_y_exceso(self):
         self.subir(imagen("red"), imagen("blue"))
         primero, segundo = Soporte.objects.all()
-        self.assertContains(self.confirmar(primero, valor=120001), "Sobran $ 1 después")
+        self.assertContains(self.confirmar(primero, valor=60001), "Sobran $ 1. Marca en el calendario")
         self.confirmar(primero)
         self.assertContains(self.confirmar(segundo, referencia="m12345678"), "ya se usó")
         self.assertContains(self.client.get(f"/soportes/{segundo.pk}/"), "Posible soporte repetido")
@@ -165,6 +165,21 @@ class SoportesTest(Base):
             {"valor": 1000, "fecha": "2026-03-04", "metodo": "nequi", "referencia": "M12345678"},
         )
         self.assertEqual(Pago.objects.count(), 1)
+
+    def test_un_comprobante_cubre_meses_vencidos_sin_revisar(self):
+        self.subir(imagen("red"), imagen("blue"))
+        primero, segundo = Soporte.objects.all()
+        ruta = f"/soportes/{primero.pk}/?cliente={self.ana.pk}"
+        self.assertContains(self.client.get(ruta), "Sin revisar")
+        self.assertContains(self.confirmar(primero, mes=[]), "Marca en el calendario los meses")
+        meses = ["2025-10", "2025-11", "2025-12", "2026-01"]
+        self.confirmar(primero, valor=240000, mes=meses)
+        pagos = Pago.objects.filter(anulado=False)
+        self.assertEqual({f"{p.factura.periodo:%Y-%m}" for p in pagos}, set(meses))
+        self.assertEqual({p.referencia for p in pagos}, {"M12345678"})
+        r = self.confirmar(segundo, mes=["2026-02"])
+        self.assertContains(r, "ya se usó")
+        self.assertContains(r, "marcando todos los meses")
 
     def test_descartar_y_recuperar(self):
         self.subir(imagen())

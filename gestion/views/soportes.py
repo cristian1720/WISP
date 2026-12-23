@@ -7,6 +7,7 @@ from django.views.decorators.http import require_GET, require_POST
 from ..forms import ConfirmarSoporteForm, SubirSoportesForm
 from ..models import Cliente, Soporte
 from ..servicios import facturacion, pagos, soportes
+from .calendario import Calendario, leer_meses
 from .comun import paginar
 
 
@@ -67,12 +68,16 @@ def detalle(request, pk):
     propuesto, motivo = soportes.proponer_cliente(soporte)
     if request.method == "POST":
         form = ConfirmarSoporteForm(request.POST)
-        if form.is_valid():
+        elegidos = request.POST.getlist("mes")
+        valido = form.is_valid()
+        cliente = form.cleaned_data.get("cliente")
+        if valido:
             datos = form.cleaned_data
             try:
+                Calendario(cliente).exigir_marcas(elegidos)
                 reparto = soportes.confirmar(
                     pk, datos["cliente"], datos["valor"], datos["fecha"], datos["metodo"],
-                    datos["referencia"], request.user, datos["adelantar"],
+                    datos["referencia"], request.user, leer_meses(elegidos),
                 )
             except ValidationError as error:
                 form.add_error(None, error)
@@ -90,14 +95,22 @@ def detalle(request, pk):
         # Al cambiar de cliente la página se recarga y trae lo que ya se había corregido.
         corregido = {campo: request.GET[campo] for campo in leido if campo in request.GET}
         form = ConfirmarSoporteForm(initial={**leido, **corregido, "cliente": cliente})
-        contexto["cliente"] = cliente
-        if cliente:
-            contexto["por_pagar"] = pagos.facturas_por_pagar(cliente)
-            contexto["motivo"] = motivo if cliente == propuesto else ""
+        elegidos = None
         try:
             facturacion.exigir_referencia_nueva(soporte.metodo, soporte.referencia)
         except ValidationError as error:
             contexto["alerta"] = error.messages[0]
+    if cliente:
+        calendario = Calendario(cliente)
+        if elegidos is None:
+            valor = str(form["valor"].value() or "")
+            supuesto = int(valor) if valor.isdigit() else 0
+            elegidos = [] if calendario.por_revisar else calendario.que_cubre(supuesto)
+        contexto |= {
+            "cliente": cliente,
+            "motivo": motivo if cliente == propuesto else "",
+            **calendario.contexto(elegidos, solo_marcados=True, valor_fijo=True),
+        }
     contexto["form"] = form
     return render(request, "gestion/soporte.html", contexto)
 

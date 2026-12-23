@@ -1,0 +1,59 @@
+{% extends "gestion/base.html" %}{% load formato %}
+{% block titulo %}Corregir pagos adelantados{% endblock %}
+{% block contenido %}
+<div class="titulo"><h1>Corregir pagos adelantados</h1><a href="{% url 'pagos' %}">Ver pagos</a></div>
+{% if not correcciones %}
+<section class="panel"><p>No hay pagos por corregir: ningún cliente tiene meses adelantados y atrasados a la vez.</p></section>
+{% else %}
+<p>Estos clientes tienen meses adelantados y también meses atrasados. Revisa cómo quedaría cada uno y quita la marca a los adelantos que sí son correctos.</p>
+<form method="post" class="panel">{% csrf_token %}
+  <table class="correcciones">
+    <thead><tr><th>Cliente</th><th class="num">Pagó</th><th>Hoy cubre</th><th>Pasarlo desde</th><th>Quedaría cubriendo</th></tr></thead>
+    <tbody>{% for c in correcciones %}
+      <tr data-cliente="{{ c.cliente.pk }}">
+        <td data-t="Cliente"><label><input type="checkbox" name="cliente" value="{{ c.cliente.pk }}" checked> {{ c.cliente }}</label>
+          <small>Último pago en la hoja: {{ c.cliente.ultimo_pago_anotado|date:"M Y"|default:"ninguno" }}</small></td>
+        <td data-t="Pagó" class="num">{{ c.total|pesos }}</td>
+        <td data-t="Hoy cubre">{% for p in c.cubre %}{{ p|date:"M Y"|lower }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+        <td data-t="Pasarlo desde"><select name="desde_{{ c.cliente.pk }}" aria-label="Desde qué mes, {{ c.cliente }}">{% for p in c.atrasados %}<option value="{{ p|date:'Y-m' }}" {% if p == c.desde %}selected{% endif %}>{{ p|date:"F Y"|capfirst }}</option>{% endfor %}</select></td>
+        <td data-t="Quedaría cubriendo" aria-live="polite"><span class="queda"></span></td>
+      </tr>{% endfor %}
+    </tbody>
+  </table>
+  <div class="campo casilla"><label for="fecha_limite">Contar cada mes como ingreso en su fecha límite, no en la fecha que escribí al registrarlo</label><input type="checkbox" name="fecha_limite" id="fecha_limite"></div>
+  <p class="tenue">Márcala si eran pagos viejos y los registraste con la fecha de hoy. El medio de pago y la referencia no cambian.</p>
+  <div class="acciones"><button class="boton" id="guardar">Corregir los marcados</button></div>
+</form>
+{{ datos|json_script:"datos" }}
+<script>
+  const datos = JSON.parse(document.getElementById("datos").textContent);
+  const ultimo = "{{ ultimo }}";
+  const nombres = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+  const nombre = (clave) => nombres[Number(clave.slice(5)) - 1] + " " + clave.slice(0, 4);
+  const pesos = (n) => "$ " + n.toLocaleString("es-CO", { useGrouping: "always" });
+  const filas = [...document.querySelectorAll("[data-cliente]")];
+  function mostrar() {
+    for (const fila of filas) {
+      const { total, meses } = datos[fila.dataset.cliente];
+      const desde = fila.querySelector("select").value;
+      const partes = [];
+      let resto = total;
+      for (const [clave, libre] of meses) {
+        if (clave < desde || resto <= 0) continue;
+        const abono = Math.min(resto, libre);
+        resto -= abono;
+        partes.push(nombre(clave) + (abono < libre ? ` (abono de ${pesos(abono)})` : "") + (clave > ultimo ? " (adelantado)" : ""));
+      }
+      if (resto > 0) partes.push(`sobran ${pesos(resto)}, elige un mes anterior`);
+      fila.querySelector(".queda").textContent = fila.querySelector("[type=checkbox]").checked ? partes.join(", ") : "No se cambia";
+    }
+    const n = filas.filter((f) => f.querySelector("[type=checkbox]").checked).length;
+    const boton = document.getElementById("guardar");
+    boton.disabled = !n;
+    boton.textContent = `Corregir ${n} cliente${n === 1 ? "" : "s"}`;
+  }
+  document.querySelector("main form").addEventListener("input", mostrar);
+  mostrar();
+</script>
+{% endif %}
+{% endblock %}

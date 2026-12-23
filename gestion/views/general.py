@@ -5,7 +5,7 @@ from django.utils import timezone
 
 from ..forms import ConfiguracionForm
 from ..models import Cliente, Configuracion, Factura, Pago, Soporte
-from ..servicios import panel, recordatorios
+from ..servicios import correccion, panel, recordatorios
 
 
 def inicio(request):
@@ -41,6 +41,7 @@ def inicio(request):
         "soportes": Soporte.por_estado(Soporte.PENDIENTE).count(),
         "recordatorios": len(recordatorios.por_enviar()),
         "atrasados": sum(not a.avisado for a in recordatorios.atrasados()),
+        "por_corregir": len(correccion.pendientes()),
         "por_revisar": Cliente.objects.por_revisar().count(),
         "vencidas": vencidas.order_by("vencimiento", "cliente__nombre")[:10],
     }

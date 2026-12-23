@@ -184,3 +184,8 @@ label.casilla-mes { cursor: pointer; } label.casilla-mes:hover { border-color: v
 .mes-revisar { --claro: #eef1f2; --letra: #40525a; } .mes-adelanto { --letra: var(--marca); }
 .mes-no, .mes-fuera { --claro: var(--fondo); } .mes-fuera { opacity: .7; }
 @media (max-width: 700px) { .calendario { grid-template-columns: 1fr 1fr; } }
+.correcciones small { display: block; } .correcciones select { min-width: 10.5rem; }
+.correcciones label { font-weight: 600; } .correcciones td { max-width: 18rem; }
+.boton:disabled { opacity: .5; cursor: default; }
+@media (max-width: 700px) { .correcciones td { max-width: none; } }
+#atajos { margin-bottom: 1rem; }

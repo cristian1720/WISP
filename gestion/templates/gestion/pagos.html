@@ -2,6 +2,7 @@
 {% block titulo %}Pagos{% endblock %}
 {% block contenido %}
 <div class="titulo"><h1>Pagos</h1></div>
+{% if por_corregir %}<p class="aviso warning">{{ por_corregir }} cliente{{ por_corregir|pluralize }} tiene{{ por_corregir|pluralize:"n" }} meses adelantados y también meses atrasados. Si eran pagos atrasados, <a href="{% url 'pagos_corregir' %}">corrígelos aquí</a>.</p>{% endif %}
 <form class="filtros">{% include "gestion/_campos.html" with form=filtro %}<button class="boton secundario">Filtrar</button></form>
 <section class="panel">
   <h2>Total recibido: {{ total|pesos }}</h2>

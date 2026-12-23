@@ -21,6 +21,7 @@
 <section class="panel no-imprimir">
   <h2>Registrar pago</h2>
   <p class="tenue">¿Pagó varios meses o adelantó? <a href="{% url 'cliente_pagar' factura.cliente.pk %}">Registra el pago completo del cliente</a>.</p>
+  <p>¿Pagó varios meses con un solo comprobante? <a href="{% url 'cliente_pagar' factura.cliente_id %}">Regístralo marcando todos los meses</a>.</p>
   <form method="post" class="rejilla">{% csrf_token %}{% include "gestion/_campos.html" %}
     <div class="acciones"><button class="boton">Registrar pago</button></div></form>
 </section>

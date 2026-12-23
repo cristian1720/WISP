@@ -1,109 +1,20 @@
-{% extends "gestion/base.html" %}{% load formato %}
+{% extends "gestion/base.html" %}{% load formato static %}
 {% block titulo %}Registrar pago de {{ cliente }}{% endblock %}
 {% block contenido %}
 <div class="titulo"><h1>Registrar pago</h1></div>
-<p><a href="{{ cliente.get_absolute_url }}">{{ cliente }}</a> paga {{ cliente.valor_mensual|pesos }} al mes. {% if debe %}Tiene <strong>{{ debe|pesos }}</strong> por pagar.{% else %}No tiene meses por pagar.{% endif %}</p>
-{% if por_revisar %}<p class="aviso warning">Este cliente tiene meses sin revisar. Si pagó alguno hoy, márcalo aquí. Para anotar pagos viejos o deudas, <a href="{% url 'cuenta' cliente.pk %}">ponlo al día</a>.</p>{% endif %}
+<p><a href="{{ cliente.get_absolute_url }}">{{ cliente }}</a> paga {{ cliente.valor_mensual|pesos }} al mes. {% if debe %}Tiene <strong>{{ debe|pesos }}</strong> por pagar.{% elif not por_revisar %}No tiene meses por pagar.{% endif %}</p>
+{% if por_revisar %}<p class="aviso warning">Este cliente tiene meses sin revisar. Marca en el calendario cuáles cubre este pago, también si son atrasados. Para anotar de una vez lo que pagó y lo que debe, <a href="{% url 'cuenta' cliente.pk %}">ponlo al día</a>.</p>{% endif %}
 <form method="post" id="pagar">{% csrf_token %}
-  {% if anios %}
-  <section class="panel">
-    <div class="titulo cabeza"><h2>Toca los meses que paga</h2>
-      <div class="campo"><label for="anio">Año</label><select id="anio">{% for n, casillas, deben in anios %}<option value="{{ n }}" {% if n == anio %}selected{% endif %}>{{ n }}{% if deben %} (debe {{ deben }}){% endif %}</option>{% endfor %}</select></div></div>
-    {% for n, casillas, deben in anios %}
-    <fieldset class="calendario" data-anio="{{ n }}"><legend class="oculto">{{ n }}</legend>
-      {% for c in casillas %}{% if c.se_paga %}
-      <label class="casilla-mes mes-{{ c.tipo }}"><input type="checkbox" name="mes" value="{{ c.clave }}" {% if c.clave in elegidos %}checked{% endif %}>
-        <strong>{{ c.periodo|date:"F"|capfirst }}</strong><span>{{ c.texto }}</span><span class="num">{{ c.valor|pesos }}</span></label>
-      {% elif c.factura %}
-      <a class="casilla-mes mes-{{ c.tipo }}" href="{{ c.factura.get_absolute_url }}"><strong>{{ c.periodo|date:"F"|capfirst }}</strong><span>{{ c.texto }}</span>{% if c.valor %}<span class="num">{{ c.valor|pesos }}</span>{% endif %}</a>
-      {% else %}
-      <div class="casilla-mes mes-fuera"><strong>{{ c.periodo|date:"F"|capfirst }}</strong><span>{{ c.texto }}</span></div>
-      {% endif %}{% endfor %}
-    </fieldset>
-    {% endfor %}
-    <div class="atajos" id="atajos"></div>
-  </section>
-  {% endif %}
+  {% if anios %}<section class="panel">{% include "gestion/_calendario.html" %}</section>{% endif %}
   <div class="dos">
     <div class="panel">
       {% include "gestion/_campos.html" %}
       <div class="acciones"><button class="boton">Registrar pago</button><a href="{{ cliente.get_absolute_url }}">Cancelar</a></div>
     </div>
     <section class="panel" aria-live="polite"><h2>Este pago cubre</h2><ul class="cubre" id="cubre"></ul>
-      <p class="tenue">Si el valor es mayor que los meses marcados, lo que sobre paga lo que debe y luego adelanta los próximos meses.</p></section>
+      <p class="tenue">{% if por_revisar %}El dinero solo va a los meses que marques.{% else %}Si el valor es mayor que los meses marcados, lo que sobre paga lo que debe y luego adelanta los próximos meses.{% endif %}</p></section>
   </div>
 </form>
-{{ meses|json_script:"meses" }}
-<script>
-  const meses = JSON.parse(document.getElementById("meses").textContent);
-  const casillas = [...document.querySelectorAll("[name=mes]")];
-  const valor = document.querySelector("[name=valor]");
-  const cubre = document.getElementById("cubre");
-  const atajos = document.getElementById("atajos");
-  const anio = document.getElementById("anio");
-  const pesos = (n) => "$ " + n.toLocaleString("es-CO", { useGrouping: "always" });
-  const deudas = meses.filter((m) => m.tipo === "debe");
-  const adelantos = meses.filter((m) => m.tipo === "adelanto");
-  const marcados = () => {
-    const claves = new Set(casillas.filter((c) => c.checked).map((c) => c.value));
-    return meses.filter((m) => claves.has(m.clave));
-  };
-
-  function linea(texto) {
-    const fila = document.createElement("li");
-    fila.textContent = texto;
-    cubre.append(fila);
-  }
-  // Mismo orden que al guardar: los marcados, lo que debe y los próximos meses.
-  function mostrar() {
-    const elegidos = marcados();
-    const resto = [...deudas, ...adelantos].filter((m) => !elegidos.includes(m));
-    let queda = Number(valor.value) || 0;
-    cubre.replaceChildren();
-    for (const m of [...elegidos, ...resto]) {
-      if (queda <= 0) {
-        if (valor.value && elegidos.includes(m)) linea(`${m.mes}: no alcanza`);
-        continue;
-      }
-      const abono = Math.min(queda, m.valor);
-      queda -= abono;
-      const falta = m.valor - abono;
-      linea(m.mes + (m.tipo === "adelanto" ? ", adelantado" : "") + ": " + pesos(abono) + (falta ? ` (faltarían ${pesos(falta)})` : ""));
-    }
-    if (queda > 0) linea(`Sobran ${pesos(queda)} que no se pueden aplicar. Revisa el valor.`);
-    if (!cubre.children.length) linea("Marca los meses o escribe el valor recibido.");
-    const claves = elegidos.map((m) => m.clave).join();
-    for (const b of atajos?.children ?? []) b.setAttribute("aria-pressed", b.dataset.claves === claves);
-  }
-  function sumar() {
-    valor.value = marcados().reduce((total, m) => total + m.valor, 0) || "";
-    mostrar();
-  }
-  function verAnio() {
-    for (const f of document.querySelectorAll("[data-anio]")) f.hidden = f.dataset.anio !== anio.value;
-  }
-  if (anio) {
-    const opciones = deudas.length ? [["Solo lo que debe", 0]] : [];
-    for (const n of [1, 2, 3, 6, 12]) {
-      if (n <= adelantos.length) opciones.push([(deudas.length ? "+ " : "Próximos ") + n + (n > 1 ? " meses" : " mes"), n]);
-    }
-    for (const [texto, n] of opciones) {
-      const claves = [...deudas, ...adelantos.slice(0, n)].map((m) => m.clave).sort();
-      const b = document.createElement("button");
-      b.type = "button"; b.textContent = texto.replace("Próximos 1", "Próximo"); b.dataset.claves = claves.join();
-      b.addEventListener("click", () => {
-        for (const c of casillas) c.checked = claves.includes(c.value);
-        anio.value = claves[0].slice(0, 4);
-        verAnio();
-        sumar();
-      });
-      atajos.append(b);
-    }
-    anio.addEventListener("change", verAnio);
-    for (const c of casillas) c.addEventListener("change", sumar);
-    verAnio();
-  }
-  valor.addEventListener("input", mostrar);
-  mostrar();
-</script>
+{{ calendario|json_script:"calendario" }}
+<script src="{% static 'gestion/calendario.js' %}"></script>
 {% endblock %}

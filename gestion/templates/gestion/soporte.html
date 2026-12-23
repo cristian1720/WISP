@@ -1,4 +1,4 @@
-{% extends "gestion/base.html" %}{% load formato %}
+{% extends "gestion/base.html" %}{% load formato static %}
 {% block titulo %}Soporte de pago{% endblock %}
 {% block contenido %}
 <div class="titulo"><h1>Soporte de pago</h1></div>
@@ -10,24 +10,25 @@
     <section class="panel">
       <h2>Revisa y confirma</h2>
       <form method="post">{% csrf_token %}{% include "gestion/_campos.html" %}
+        {% if cliente %}{% if motivo %}<p class="tenue">{{ cliente }}: {{ motivo|lower }}</p>{% endif %}
+        {% if anios %}{% include "gestion/_calendario.html" %}
+        <h2>Este pago cubre</h2><ul class="cubre" id="cubre" aria-live="polite"></ul>
+        <p class="tenue">Si pagó varios meses con este comprobante, márcalos todos. Es un solo pago con una sola referencia.</p>
+        {% else %}<p>No tiene meses por pagar. Revisa su estado y su valor mensual.</p>{% endif %}
+        {% else %}<p>Elige el cliente para marcar los meses que paga.</p>{% endif %}
         <p class="tenue">Antes de confirmar, comprueba en tu cuenta que el dinero llegó. Hay soportes falsos.</p>
         <div class="acciones"><button class="boton">Confirmar pago</button></div></form>
     </section>
-    {% if cliente %}<section class="panel">
-      <h2>{{ cliente }} debe</h2>
-      {% if motivo %}<p class="tenue">{{ motivo }}</p>{% endif %}
-      {% if por_pagar %}<table><tbody>{% for f in por_pagar %}<tr><td data-t="Mes">{{ f.periodo|date:"F Y"|capfirst }}</td><td data-t="Estado">{% include "gestion/_estado.html" %}</td><td data-t="Saldo" class="num">{{ f.saldo|pesos }}</td></tr>{% endfor %}</tbody></table>
-      <p class="tenue">El pago se aplica primero a la factura más antigua. Lo que sobre puede quedar como adelanto.</p>
-      {% else %}<p>No tiene facturas pendientes. Para guardar el pago como adelanto, marca la casilla.</p>{% endif %}
-    </section>{% endif %}
     <script>
-      // Al cambiar de cliente se recarga la página para mostrar lo que debe.
+      // Al cambiar de cliente se recarga la página para mostrar sus meses.
       document.querySelector("[name=cliente]").addEventListener("change", (e) => {
         const datos = new FormData(e.target.form);
         datos.delete("csrfmiddlewaretoken");
+        datos.delete("mes");
         location.search = new URLSearchParams(datos);
       });
     </script>
+    {% if anios %}{{ calendario|json_script:"calendario" }}<script src="{% static 'gestion/calendario.js' %}"></script>{% endif %}
   {% else %}
     <section class="panel"><h2>{% if estado == 'confirmado' %}Pago confirmado{% else %}Soporte descartado{% endif %}</h2>
       {% for p in pagos %}{% if not p.anulado %}<p>{{ p.factura.cliente }}, <a href="{{ p.factura.get_absolute_url }}">factura {{ p.factura.numero }}</a>: {{ p.valor|pesos }}</p>{% endif %}{% endfor %}

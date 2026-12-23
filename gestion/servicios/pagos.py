@@ -97,6 +97,7 @@ class Casilla:
 def calendario(cliente):
     """{año: [12 casillas]}, desde la instalación hasta el último mes que se puede adelantar."""
     ultimo_completo = facturacion.mes_por_facturar()
+    por_revisar = Cliente.objects.por_revisar().filter(pk=cliente.pk).exists()
     casillas = {}
     for factura in Factura.objects.con_saldo().filter(cliente=cliente):
         if factura.anulada:
@@ -111,7 +112,10 @@ def calendario(cliente):
     for factura in meses_sin_revisar(cliente):
         casillas[factura.periodo] = Casilla(factura.periodo, "revisar", "Sin revisar", factura.valor)
     for factura in meses_por_adelantar(cliente):
-        dato = ("adelanto", "Adelantar") if factura.periodo > ultimo_completo else ("debe", "Debe")
+        if factura.periodo > ultimo_completo:
+            dato = ("adelanto", "Adelantar")
+        else:
+            dato = ("revisar", "Sin revisar") if por_revisar else ("debe", "Debe")
         casillas[factura.periodo] = Casilla(factura.periodo, *dato, factura.valor)
     if not casillas:
         return {}
@@ -141,22 +145,23 @@ def _elegidas(cliente, periodos):
     return [disponibles[periodo] for periodo in sorted(set(periodos))]
 
 
-def _repartir(cliente, valor, adelantar, periodos=()):
+def _repartir(cliente, valor, periodos, solo_marcados):
     """Devuelve [(factura, abono)] hasta agotar el valor."""
-    elegidas = _elegidas(cliente, periodos)
-    otras = facturas_por_pagar(cliente)
-    if adelantar:
-        otras = sorted(otras + meses_por_adelantar(cliente), key=lambda f: f.periodo)
+    # Con meses sin revisar, lo que sobra puede ser de un mes atrasado: no se adelanta solo.
+    if solo_marcados or Cliente.objects.por_revisar().filter(pk=cliente.pk).exists():
+        solo_marcados, otras = True, []
+    else:
+        otras = facturas_por_pagar(cliente) + meses_por_adelantar(cliente)
+        otras = sorted((f for f in otras if f.periodo not in periodos), key=lambda f: f.periodo)
     reparto, resto = [], valor
-    for factura in elegidas + [f for f in otras if f.periodo not in periodos]:
+    for factura in _elegidas(cliente, periodos) + otras:
         abono = min(resto, getattr(factura, "saldo", factura.valor))
         if abono:
             reparto.append((factura, abono))
         resto -= abono
-    if resto and not adelantar:
+    if resto and solo_marcados:
         raise ValidationError(
-            f"Sobran {pesos(resto)} después de pagar lo que debe {cliente}. Si es un adelanto, "
-            "marca la casilla para guardarlo en los próximos meses."
+            f"Sobran {pesos(resto)}. Marca en el calendario más meses o revisa el valor."
         )
     if resto:
         if not cliente.valor_mensual or cliente.estado != Cliente.Estado.ACTIVO:
@@ -172,17 +177,18 @@ def _repartir(cliente, valor, adelantar, periodos=()):
 
 @transaction.atomic
 def registrar(
-    cliente, valor, fecha, metodo, referencia, usuario, soporte=None, adelantar=False,
-    periodos=(),
+    cliente, valor, fecha, metodo, referencia, usuario, soporte=None,
+    periodos=(), solo_marcados=False,
 ):
     """Registra un pago recibido, repartido entre facturas. Si algo falla, no guarda nada.
 
     Con `periodos` cubre primero esos meses, aunque haya otros más antiguos por pagar.
+    Con `solo_marcados` no cubre ningún otro.
     """
     facturacion.exigir_referencia_nueva(metodo, referencia)
     # Bloquea al cliente para que dos pagos a la vez no adelanten el mismo mes.
     cliente = Cliente.objects.select_for_update().select_related("plan").get(pk=cliente.pk)
-    reparto = _repartir(cliente, valor, adelantar, periodos)
+    reparto = _repartir(cliente, valor, periodos, solo_marcados)
     grupo = uuid.uuid4()
     for factura, abono in reparto:
         if factura.pk is None:

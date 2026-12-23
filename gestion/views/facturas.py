@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -8,7 +10,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from ..forms import FacturaForm, FiltroFacturas, FiltroPagos, GenerarForm, MesForm, PagoForm
 from ..models import Factura, Pago
-from ..servicios import facturacion
+from ..servicios import correccion, facturacion
 from ..servicios import pagos as servicio_pagos
 from .comun import paginar
 
@@ -128,7 +130,50 @@ def pagos(request):
     return render(
         request,
         "gestion/pagos.html",
-        {"filtro": filtro, "pagina": paginar(request, consulta), "total": total},
+        {"filtro": filtro, "pagina": paginar(request, consulta), "total": total,
+         "por_corregir": len(correccion.pendientes())},
+    )
+
+
+def corregir_pagos(request):
+    """Lista los pagos que quedaron como adelantos por error y los mueve a meses atrasados."""
+    if request.method == "POST":
+        try:
+            elegidos = {
+                int(pk): datetime.strptime(request.POST.get(f"desde_{pk}", ""), "%Y-%m").date()
+                for pk in request.POST.getlist("cliente")
+            }
+        except ValueError:
+            elegidos = {}
+        if not elegidos:
+            messages.error(request, "Marca al menos un cliente para corregir.")
+            return redirect("pagos_corregir")
+        copia = correccion.respaldar()
+        try:
+            corregidos = correccion.aplicar(elegidos, "fecha_limite" in request.POST)
+        except ValidationError as error:
+            messages.error(request, error.messages[0])
+        else:
+            mensaje = f"Pagos corregidos de {corregidos} cliente{'s' if corregidos != 1 else ''}."
+            if copia:
+                mensaje += f" Antes se guardó una copia de tus datos: {copia.name}."
+            messages.success(request, mensaje)
+        return redirect("pagos_corregir")
+    lista = correccion.pendientes()
+    return render(
+        request,
+        "gestion/pagos_corregir.html",
+        {
+            "correcciones": lista,
+            "ultimo": f"{facturacion.mes_por_facturar():%Y-%m}",
+            "datos": {
+                c.cliente.pk: {
+                    "total": c.total,
+                    "meses": [[f"{p:%Y-%m}", libre] for p, (_, libre) in c.meses.items()],
+                }
+                for c in lista
+            },
+        },
     )
 
 
