@@ -1,10 +1,11 @@
 from datetime import date, datetime, timedelta
 from unittest.mock import patch
 
+from django.db import transaction
 from django.utils import timezone
 
-from gestion.models import Configuracion, Corte, Recordatorio
-from gestion.servicios import cortes, facturacion, importacion, pagos
+from gestion.models import Configuracion, Corte, Factura, Pago, Recordatorio
+from gestion.servicios import correccion, cortes, cuentas, facturacion, importacion, pagos
 from gestion.servicios.router import Equipo, ErrorDeRouter, RouterSimulado
 
 from .test_facturacion import HOY, Base
@@ -97,6 +98,49 @@ class CortesTest(Base):
         self.assertEqual(self.ana.corte.error, "sin red")
         self.assertContains(self.client.get("/"), "1 cliente ya pagó y sigue sin servicio")
         self.client.post(f"{self.url}reactivar/")
+        self.assertIsNone(self.ana.corte)
+
+    def test_vuelve_por_cualquier_camino_que_quite_la_deuda(self):
+        """Se deja un solo mes vencido y se quita de cada forma. El router recibe una sola orden."""
+        ultima = self.ana.facturas.get(periodo=date(2025, 12, 1))
+        self.ana.facturas.get(periodo=date(2025, 11, 1)).delete()
+        pago = {"valor": 60000, "fecha": "2026-03-05", "metodo": "efectivo", "referencia": ""}
+        url = ultima.get_absolute_url()
+        caminos = {
+            "pago en la factura": lambda: self.client.post(url, pago),
+            "anular la factura": lambda: self.client.post(f"{url}anular/"),
+            "más plazo": lambda: self.client.post(
+                f"{url}editar/", {"concepto": "x", "valor": 60000, "vencimiento": "2026-03-20"}
+            ),
+            "no se cobró": lambda: cuentas.guardar(
+                self.ana, 12, {"2025-12": (cuentas.NO_SE_COBRO, 0)}, self.usuario
+            ),
+        }
+        for nombre, quitar in caminos.items():
+            with self.subTest(nombre), transaction.atomic():
+                cortes.suspender(self.ana, self.usuario)
+                with patch.object(RouterSimulado, "reactivar") as orden:
+                    with self.captureOnCommitCallbacks(execute=True):
+                        quitar()
+                orden.assert_called_once_with("10.0.0.5")
+                self.assertIsNone(self.ana.corte)
+                transaction.set_rollback(True)
+
+    def test_vuelve_al_corregir_adelantos(self):
+        self.ana.facturas.all().delete()
+        for mes in (date(2026, 2, 1), date(2026, 3, 1), date(2026, 4, 1)):
+            factura = Factura.objects.create(
+                cliente=self.ana, periodo=mes, concepto="x", valor=60000,
+                emision=facturacion.mes_siguiente(mes), vencimiento=date(2026, 5, 10),
+            )
+            Pago.objects.create(
+                factura=factura, fecha=HOY, valor=60000, metodo="efectivo",
+                registrado_por=self.usuario,
+            )
+        facturacion.generar(date(2025, 11, 1), date(2025, 12, 10))
+        cortes.suspender(self.ana, self.usuario)
+        with self.captureOnCommitCallbacks(execute=True):
+            correccion.aplicar({self.ana.pk: date(2025, 11, 1)})
         self.assertIsNone(self.ana.corte)
 
     def test_suspendido_no_cambia_de_ip(self):

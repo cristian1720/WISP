@@ -135,8 +135,15 @@ def reactivar(corte):
     corte.save(update_fields=["reactivado", "error"])
 
 
-def reactivar_si_pago(cliente):
-    """Después de un pago, devuelve el servicio si ya no queda nada vencido."""
+def al_cambiar_deuda(cliente):
+    """Se llama una vez por cada operación que pueda quitarle deuda a un cliente.
+
+    Espera a que todo quede guardado: si el router no responde, el pago no se pierde.
+    """
+    transaction.on_commit(lambda: _reactivar_si_no_debe(cliente))
+
+
+def _reactivar_si_no_debe(cliente):
     corte = cliente.corte
     if corte and not facturas_vencidas(cliente):
         try:

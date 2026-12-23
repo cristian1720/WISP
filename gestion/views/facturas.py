@@ -10,7 +10,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from ..forms import FacturaForm, FiltroFacturas, FiltroPagos, GenerarForm, MesForm, PagoForm
 from ..models import Factura, Pago
-from ..servicios import correccion, facturacion
+from ..servicios import correccion, cortes, facturacion
 from ..servicios import pagos as servicio_pagos
 from .comun import paginar
 
@@ -70,6 +70,7 @@ def detalle(request, pk):
             except ValidationError as error:
                 form.add_error(None, error)
             else:
+                cortes.al_cambiar_deuda(factura.cliente)
                 messages.success(request, "Pago registrado.")
                 return redirect(factura)
     else:
@@ -91,6 +92,7 @@ def editar(request, pk):
     form = FacturaForm(request.POST or None, instance=factura)
     if request.method == "POST" and form.is_valid():
         form.save()
+        cortes.al_cambiar_deuda(factura.cliente)
         messages.success(request, "Factura guardada.")
         return redirect(factura)
     return render(
@@ -115,6 +117,7 @@ def anular(request, pk):
     else:
         factura.anulada = not factura.anulada
         factura.save(update_fields=["anulada"])
+        cortes.al_cambiar_deuda(factura.cliente)
         messages.success(
             request, "Factura anulada." if factura.anulada else "Factura reactivada."
         )
