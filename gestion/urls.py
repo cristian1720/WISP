@@ -1,6 +1,6 @@
 from django.urls import path
 
-from .views import clientes, facturas, general, soportes
+from .views import clientes, facturas, general, recordatorios, soportes
 
 urlpatterns = [
     path("", general.inicio, name="inicio"),
@@ -25,5 +25,9 @@ urlpatterns = [
     path("soportes/<int:pk>/", soportes.detalle, name="soporte"),
     path("soportes/<int:pk>/foto/", soportes.foto, name="soporte_foto"),
     path("soportes/<int:pk>/descartar/", soportes.descartar, name="soporte_descartar"),
+    path("recordatorios/", recordatorios.lista, name="recordatorios"),
+    path("recordatorios/textos/", recordatorios.textos, name="recordatorios_textos"),
+    path("recordatorios/factura/<int:pk>/", recordatorios.enviar, name="recordatorio_enviar"),
+    path("recordatorios/<int:pk>/deshacer/", recordatorios.deshacer, name="recordatorio_deshacer"),
     path("pagos/<int:pk>/anular/", facturas.anular_pago, name="pago_anular"),
 ]

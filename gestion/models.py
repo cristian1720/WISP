@@ -1,4 +1,7 @@
+import re
+
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import F, Q, Sum
@@ -7,15 +10,46 @@ from django.urls import reverse
 from django.utils import timezone
 
 
+TEXTO_DISPONIBLE = """Hola, {nombre}. Su factura de internet de {mes} ya está lista.
+
+Valor por pagar: {valor}
+Fecha límite: {fecha}
+Medios de pago: {pago}
+
+Cuando pague, envíenos el soporte por este chat. Gracias, {empresa}."""
+
+TEXTO_RECORDATORIO = """Hola, {nombre}. Le recordamos que su factura de internet de {mes} vence el {fecha}.
+
+Valor por pagar: {valor}
+Medios de pago: {pago}
+
+Si ya pagó, envíenos el soporte por este chat. Gracias, {empresa}."""
+
+
+def validar_datos_del_texto(texto):
+    """Evita que un dato mal escrito, como {nonbre}, le llegue así al cliente."""
+    validos = {"nombre", "mes", "valor", "fecha", "pago", "empresa"}
+    sobrantes = [d for d in re.findall(r"\{(.*?)\}", texto) if d not in validos]
+    if sobrantes:
+        raise ValidationError(
+            f"No se reconoce {{{sobrantes[0]}}}. Usa solo: "
+            + ", ".join(f"{{{d}}}" for d in sorted(validos)) + "."
+        )
+    if "{" in re.sub(r"\{.*?\}", "", texto):
+        raise ValidationError("Falta cerrar una llave }.")
+
+
 class Configuracion(models.Model):
     """Ajustes del negocio. Solo existe una fila."""
+
+    EMPRESA_INICIAL = "Mi WISP"
 
     class PrimerMes(models.TextChoices):
         PROPORCIONAL = "proporcional", "Cobrar solo los días usados"
         COMPLETO = "completo", "Cobrar el mes completo"
         GRATIS = "gratis", "No cobrar ese mes"
 
-    nombre_empresa = models.CharField("nombre de la empresa", max_length=100, default="Mi WISP")
+    nombre_empresa = models.CharField("nombre de la empresa", max_length=100, default=EMPRESA_INICIAL)
     dia_vencimiento = models.PositiveSmallIntegerField(
         "día límite de pago",
         default=10,
@@ -28,6 +62,30 @@ class Configuracion(models.Model):
         choices=PrimerMes.choices,
         default=PrimerMes.PROPORCIONAL,
         help_text="Cómo se cobra el mes en que se instala un cliente nuevo.",
+    )
+    medios_pago = models.CharField(
+        "medios de pago",
+        max_length=200,
+        blank=True,
+        help_text="Dónde te pagan. Por ejemplo: Nequi 300 000 0000 a nombre de Ana Ruiz.",
+    )
+    dias_recordatorio = models.PositiveSmallIntegerField(
+        "días antes para recordar",
+        default=3,
+        validators=[MinValueValidator(1), MaxValueValidator(15)],
+        help_text="Cuántos días antes de la fecha límite toca el recordatorio (1 a 15).",
+    )
+    texto_disponible = models.TextField(
+        "aviso de que ya puede pagar",
+        max_length=1000,
+        default=TEXTO_DISPONIBLE,
+        validators=[validar_datos_del_texto],
+    )
+    texto_recordatorio = models.TextField(
+        "recordatorio antes de la fecha límite",
+        max_length=1000,
+        default=TEXTO_RECORDATORIO,
+        validators=[validar_datos_del_texto],
     )
 
     @classmethod
@@ -228,3 +286,25 @@ class Pago(models.Model):
 
     class Meta:
         ordering = ["-fecha", "-pk"]
+
+
+class Recordatorio(models.Model):
+    """Aviso de pago que ya se abrió en WhatsApp para enviarlo."""
+
+    class Tipo(models.TextChoices):
+        DISPONIBLE = "disponible", "Ya puede pagar"
+        RECORDATORIO = "recordatorio", "Recordatorio"
+
+    factura = models.ForeignKey(Factura, on_delete=models.CASCADE, related_name="recordatorios")
+    tipo = models.CharField(max_length=12, choices=Tipo.choices)
+    texto = models.TextField()
+    enviado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-creado", "-pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["factura", "tipo"], name="un_aviso_de_cada_tipo_por_factura"
+            )
+        ]

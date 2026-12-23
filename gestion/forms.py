@@ -173,6 +173,16 @@ class ConfiguracionForm(forms.ModelForm):
         fields = ["nombre_empresa", "dia_vencimiento", "primer_mes"]
 
 
+class TextosForm(forms.ModelForm):
+    class Meta:
+        model = Configuracion
+        fields = ["medios_pago", "dias_recordatorio", "texto_disponible", "texto_recordatorio"]
+        widgets = {
+            "texto_disponible": forms.Textarea(attrs={"rows": 10}),
+            "texto_recordatorio": forms.Textarea(attrs={"rows": 10}),
+        }
+
+
 class FiltroClientes(forms.Form):
     q = forms.CharField(label="Buscar", required=False)
     plan = forms.ModelChoiceField(Plan.objects.all(), required=False, empty_label="Todos")

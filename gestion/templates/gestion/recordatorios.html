@@ -1,0 +1,49 @@
+{% extends "gestion/base.html" %}{% load formato %}
+{% block titulo %}Recordatorios{% endblock %}
+{% block contenido %}
+<div class="titulo"><h1>Recordatorios</h1>
+  <a class="boton secundario" href="{% url 'recordatorios_textos' %}">Cambiar textos</a></div>
+{% if sin_medios %}<p class="aviso warning">Los mensajes todavía no dicen dónde pagarte. <a href="{% url 'recordatorios_textos' %}">Escribe tus medios de pago</a>.</p>{% endif %}
+{% if sin_empresa %}<p class="aviso warning">Los mensajes se firman como «{{ empresa }}». <a href="{% url 'ajustes' %}">Escribe el nombre de tu empresa</a>.</p>{% endif %}
+<nav class="pestanas" aria-label="Avisos">
+  <a href="{% url 'recordatorios' %}" {% if not ver_enviados %}aria-current="page"{% endif %}>Por enviar</a>
+  <a href="?ver=enviados" {% if ver_enviados %}aria-current="page"{% endif %}>Enviados</a></nav>
+<section class="panel">
+  {% if not pagina.object_list %}
+  <p class="tenue">{% if ver_enviados %}Todavía no has enviado avisos.{% else %}No hay avisos por enviar hoy.{% endif %}</p>
+  {% elif ver_enviados %}
+  <table>
+    <thead><tr><th>Cliente</th><th>Aviso</th><th>Mensaje</th><th>Fecha</th><th><span class="oculto">Acciones</span></th></tr></thead>
+    <tbody>{% for r in pagina %}
+      <tr><td data-t="Cliente"><a href="{{ r.factura.get_absolute_url }}">{{ r.factura.cliente }}</a></td>
+      <td data-t="Aviso">{{ r.get_tipo_display }}</td>
+      <td data-t="Mensaje"><details><summary>Ver mensaje</summary><p class="mensaje">{{ r.texto }}</p></details></td>
+      <td data-t="Fecha">{{ r.creado|date:"d/m/Y H:i" }}</td>
+      <td class="num"><form method="post" action="{% url 'recordatorio_deshacer' r.pk %}">{% csrf_token %}<button class="enlace">No lo envié</button></form></td></tr>{% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p>{{ pagina.paginator.count }} por enviar. El botón abre el chat del cliente con el mensaje escrito. Revísalo y presiona enviar en WhatsApp.</p>
+  <table>
+    <thead><tr><th>Cliente</th><th>Aviso</th><th>Mensaje</th><th>Pagar hasta</th><th class="num">Debe</th><th><span class="oculto">Acciones</span></th></tr></thead>
+    <tbody>{% for a in pagina %}
+      <tr><td data-t="Cliente"><a href="{{ a.factura.get_absolute_url }}">{{ a.factura.cliente }}</a></td>
+      <td data-t="Aviso">{{ a.tipo_texto }}</td>
+      <td data-t="Mensaje"><details><summary>Ver mensaje</summary><p class="mensaje">{{ a.texto }}</p></details></td>
+      <td data-t="Pagar hasta">{{ a.factura.vencimiento|date:"d/m/Y" }}</td>
+      <td data-t="Debe" class="num">{{ a.factura.saldo|pesos }}</td>
+      <td class="num">{% if a.numero %}<form method="post" target="_blank" action="{% url 'recordatorio_enviar' a.factura.pk %}">{% csrf_token %}<button class="boton">Abrir WhatsApp<span class="oculto"> de {{ a.factura.cliente }}</span></button></form>
+        {% else %}<a href="{% url 'cliente_editar' a.factura.cliente_id %}">Corregir número</a>{% endif %}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  <script>
+    // WhatsApp se abre en otra pestaña; al volver se actualiza la lista.
+    document.querySelectorAll("form[target=_blank]").forEach(form => form.addEventListener("submit", () => {
+      form.querySelector("button").textContent = "Abierto";
+      addEventListener("focus", () => location.reload(), { once: true });
+    }));
+  </script>
+  {% endif %}
+  {% include "gestion/_paginas.html" %}
+</section>
+{% endblock %}

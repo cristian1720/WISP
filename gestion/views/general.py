@@ -5,6 +5,7 @@ from django.utils import timezone
 
 from ..forms import ConfiguracionForm
 from ..models import Cliente, Configuracion, Factura, Pago, Soporte
+from ..servicios import recordatorios
 
 
 def inicio(request):
@@ -36,6 +37,7 @@ def inicio(request):
             estado=Cliente.Estado.ACTIVO, telefono=""
         ).count(),
         "soportes": Soporte.por_estado(Soporte.PENDIENTE).count(),
+        "recordatorios": len(recordatorios.por_enviar()),
         "vencidas": vencidas.order_by("vencimiento", "cliente__nombre")[:10],
     }
     return render(request, "gestion/inicio.html", contexto)

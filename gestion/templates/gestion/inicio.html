@@ -18,6 +18,7 @@
 </section>
 
 {% if soportes %}<p class="aviso">Tienes <a href="{% url 'soportes' %}">{{ soportes }} soporte{{ soportes|pluralize }} por confirmar</a>.</p>{% endif %}
+{% if recordatorios %}<p class="aviso">Tienes <a href="{% url 'recordatorios' %}">{{ recordatorios }} recordatorio{{ recordatorios|pluralize }} por enviar</a>.</p>{% endif %}
 {% if sin_telefono %}
 <p class="aviso warning">{{ sin_telefono }} de {{ clientes.activos }} clientes activos no tienen WhatsApp guardado. Lo necesitarán para recibir recordatorios.</p>
 {% endif %}

@@ -100,3 +100,5 @@ summary { cursor: pointer; }
 .revision { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
 .foto img { width: 100%; max-height: 80vh; object-fit: contain; border: 1px solid var(--linea); border-radius: 10px; background: #fff; }
 @media (max-width: 700px) { .revision { grid-template-columns: minmax(0, 1fr); } .foto img { max-height: 55vh; } }
+.mensaje { white-space: pre-line; text-align: left; background: var(--suave); border-radius: 8px; padding: .75rem 1rem; margin: .5rem 0; max-width: 34rem; overflow-wrap: anywhere; }
+.ancha { grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); }

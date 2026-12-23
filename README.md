@@ -9,7 +9,9 @@ App web para administrar los clientes de un proveedor de internet: planes, factu
 - Registra pagos completos o abonos. Cada factura queda pagada, pendiente o vencida según sus pagos y su fecha límite.
 - Lee fotos de soportes de pago (Nequi y otros), propone el cliente y registra el pago cuando lo confirmas. La lectura se hace en el mismo equipo, sin costo y sin enviar las fotos a terceros.
 
-Los recordatorios por WhatsApp, los cortes en MikroTik y la publicación en línea son las siguientes etapas.
+- Prepara los avisos de pago por WhatsApp: uno cuando la factura está lista y un recordatorio antes de la fecha límite. Abre el chat con el mensaje escrito y tú lo envías desde tu WhatsApp, sin costo.
+
+El envío automático por WhatsApp, los cortes en MikroTik y la publicación en línea son las siguientes etapas.
 
 ## Usarla en tu computador
 
