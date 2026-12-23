@@ -39,6 +39,7 @@ def inicio(request):
         "soportes": Soporte.por_estado(Soporte.PENDIENTE).count(),
         "recordatorios": len(recordatorios.por_enviar()),
         "atrasados": sum(not a.avisado for a in recordatorios.atrasados()),
+        "por_revisar": Cliente.objects.por_revisar().count(),
         "vencidas": vencidas.order_by("vencimiento", "cliente__nombre")[:10],
     }
     return render(request, "gestion/inicio.html", contexto)

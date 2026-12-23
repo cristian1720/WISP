@@ -3,7 +3,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_POST
 
 from ..forms import TextosForm
-from ..models import Configuracion, Factura, Recordatorio, Soporte
+from ..models import Cliente, Configuracion, Factura, Recordatorio, Soporte
 from ..servicios import recordatorios
 from .comun import paginar
 
@@ -60,6 +60,7 @@ def suspension(request):
         "gestion/suspension.html",
         {
             "pagina": paginar(request, recordatorios.atrasados()),
+            "por_revisar": Cliente.objects.por_revisar().count(),
             "meses": Configuracion.actual().meses_suspension,
         },
     )

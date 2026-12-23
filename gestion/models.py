@@ -4,7 +4,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
-from django.db.models import F, Q, Sum
+from django.db.models import F, Min, Q, Sum
 from django.db.models.functions import Coalesce
 from django.urls import reverse
 from django.utils import timezone
@@ -144,6 +144,25 @@ class Plan(models.Model):
         return self.nombre
 
 
+class ClienteQuerySet(models.QuerySet):
+    def por_revisar(self):
+        """Activos con meses anteriores a su primera factura que nadie ha revisado.
+
+        De ellos no se sabe si deben, así que no conviene avisarles ni cortarles.
+        """
+        mes_actual = timezone.localdate().replace(day=1)
+        return (
+            self.filter(
+                estado=Cliente.Estado.ACTIVO,
+                pagos_revisados=None,
+                fecha_instalacion__lt=mes_actual,
+            )
+            .annotate(primera_factura=Min("facturas__periodo"))
+            .filter(Q(primera_factura=None) | Q(primera_factura__gt=F("fecha_instalacion")))
+            .order_by("nombre", "pk")
+        )
+
+
 class Cliente(models.Model):
     class Estado(models.TextChoices):
         ACTIVO = "activo", "Activo"
@@ -162,6 +181,14 @@ class Cliente(models.Model):
     ip = models.GenericIPAddressField("dirección IP", protocol="IPv4", null=True, blank=True)
     estado = models.CharField(max_length=10, choices=Estado.choices, default=Estado.ACTIVO)
     notas = models.TextField(blank=True)
+    ultimo_pago_anotado = models.DateField(
+        null=True, blank=True, help_text="Mes que decía la hoja importada. Es solo una guía."
+    )
+    pagos_revisados = models.DateField(
+        null=True, blank=True, help_text="Cuándo se pusieron al día sus meses anteriores."
+    )
+
+    objects = ClienteQuerySet.as_manager()
 
     class Meta:
         ordering = ["nombre", "pk"]

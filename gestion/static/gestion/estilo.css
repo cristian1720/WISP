@@ -102,3 +102,6 @@ summary { cursor: pointer; }
 @media (max-width: 700px) { .revision { grid-template-columns: minmax(0, 1fr); } .foto img { max-height: 55vh; } }
 .mensaje { white-space: pre-line; text-align: left; background: var(--suave); border-radius: 8px; padding: .75rem 1rem; margin: .5rem 0; max-width: 34rem; overflow-wrap: anywhere; }
 .ancha { grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); }
+.atajo { border-bottom: 1px solid var(--linea); padding-bottom: 1rem; }
+.atajo small { flex: 1 1 260px; }
+#cuenta td select, #cuenta td input { max-width: 190px; min-height: 2.3rem; padding: .3rem .5rem; }

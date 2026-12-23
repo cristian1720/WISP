@@ -7,7 +7,7 @@
 {% if soportes %}<p class="aviso warning">Tienes <a href="{% url 'soportes' %}">{{ soportes }} soporte{{ soportes|pluralize }} por confirmar</a>. Revisa que ninguno sea de este cliente.</p>{% endif %}
 <section class="panel">
   <h2>1. Revisa la deuda: {{ atraso.total|pesos }}</h2>
-  <p>Si algún mes ya está pago, entra a esa factura y registra el pago antes de enviar el aviso.</p>
+  <p>Si algún mes está mal, corrígelo en <a href="{% url 'cuenta' atraso.cliente.pk %}">Poner al día</a> antes de enviar el aviso.</p>
   {% include "gestion/_facturas.html" with facturas=atraso.facturas %}
 </section>
 <section class="panel">

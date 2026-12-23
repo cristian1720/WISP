@@ -32,15 +32,31 @@ def nombre_mes(periodo):
     return date_format(periodo, "F \\d\\e Y").lower()
 
 
+def mes_anterior(periodo):
+    return (periodo.replace(day=1) - timedelta(days=1)).replace(day=1)
+
+
+def mes_siguiente(periodo):
+    return (periodo.replace(day=28) + timedelta(days=4)).replace(day=1)
+
+
 def mes_por_facturar():
     """Se cobra mes vencido: lo que toca facturar es el último mes completo."""
-    return (timezone.localdate().replace(day=1) - timedelta(days=1)).replace(day=1)
+    return mes_anterior(timezone.localdate())
+
+
+def vencimiento_normal(periodo):
+    """El día configurado del mes siguiente."""
+    return mes_siguiente(periodo).replace(day=Configuracion.actual().dia_vencimiento)
+
+
+def concepto(cliente, periodo):
+    return f"Internet {cliente.plan.nombre}, {nombre_mes(periodo)}"
 
 
 def vencimiento_sugerido(periodo):
-    """El día configurado del mes siguiente; si ya pasó, unos días a partir de hoy."""
-    mes_siguiente = (periodo.replace(day=28) + timedelta(days=4)).replace(day=1)
-    previsto = mes_siguiente.replace(day=Configuracion.actual().dia_vencimiento)
+    """El vencimiento normal; si ya pasó, unos días a partir de hoy."""
+    previsto = vencimiento_normal(periodo)
     hoy = timezone.localdate()
     return previsto if previsto >= hoy else hoy + timedelta(days=DIAS_DE_GRACIA)
 
@@ -89,7 +105,7 @@ def proponer(periodo, vencimiento=None):
             Factura(
                 cliente=cliente,
                 periodo=periodo,
-                concepto=f"Internet {cliente.plan.nombre}, {nombre_mes(periodo)}",
+                concepto=concepto(cliente, periodo),
                 valor=valor,
                 emision=timezone.localdate(),
                 # Nadie debe quedar vencido antes de alcanzar a usar el servicio.

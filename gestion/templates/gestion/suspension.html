@@ -7,6 +7,7 @@
   <a href="{% url 'recordatorios' %}">Por enviar</a>
   <a href="{% url 'suspension' %}" aria-current="page">Suspensión</a>
   <a href="{% url 'recordatorios' %}?ver=enviados">Enviados</a></nav>
+{% if por_revisar %}<p class="aviso warning">Falta <a href="{% url 'cuentas' %}">poner al día los pagos</a> de {{ por_revisar }} cliente{{ por_revisar|pluralize }}. No aparecen aquí hasta que los revises.</p>{% endif %}
 <section class="panel">
   <p>Clientes con {{ meses }} o más facturas vencidas. Esto solo prepara el mensaje: no corta el servicio.</p>
   {% if pagina.object_list %}

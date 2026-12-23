@@ -14,7 +14,7 @@ from django.utils.formats import date_format
 
 from ..models import Cliente, Configuracion, Factura, Recordatorio
 from ..templatetags.formato import pesos
-from .facturacion import nombre_mes
+from .facturacion import mes_anterior, nombre_mes
 
 INDICATIVO = "57"
 
@@ -160,12 +160,16 @@ def nombrar_meses(periodos):
 
 
 def atrasados():
-    """Clientes activos que llegaron al límite de facturas vencidas, primero los que más deben."""
+    """Clientes activos que llegaron al límite de facturas vencidas, primero los que más deben.
+
+    Quien tiene meses sin revisar no aparece: su deuda todavía no es segura.
+    """
     configuracion = Configuracion.actual()
     vencidas = (
         Factura.objects.con_saldo()
         .por_estado(Factura.VENCIDA)
         .filter(cliente__estado=Cliente.Estado.ACTIVO)
+        .exclude(cliente__in=Cliente.objects.por_revisar().order_by().values("pk"))
         .select_related("cliente")
         .order_by("periodo")
     )
@@ -189,12 +193,11 @@ def ejemplos(configuracion):
     """Los textos con un cliente inventado, para revisarlos antes de usarlos."""
     hoy = timezone.localdate()
     cliente = Cliente(nombre="Ana Ruiz")
-    mes = (hoy.replace(day=1) - timedelta(days=1)).replace(day=1)
-    anterior = (mes - timedelta(days=1)).replace(day=1)
+    mes = mes_anterior(hoy)
     vencimiento = hoy.replace(day=configuracion.dia_vencimiento)
     facturas = [
         Factura(cliente=cliente, periodo=periodo, vencimiento=vencimiento)
-        for periodo in (anterior, mes)
+        for periodo in (mes_anterior(mes), mes)
     ]
     for factura in facturas:
         factura.saldo = 60000

@@ -1,0 +1,52 @@
+{% extends "gestion/base.html" %}{% load formato %}
+{% block titulo %}Poner al día a {{ cliente }}{% endblock %}
+{% block contenido %}
+<div class="titulo"><h1>{{ cliente }}</h1><a href="{% url 'cuentas' %}">Ver todos</a></div>
+<p>Paga {{ cliente.valor_mensual|pesos }} al mes. Último pago en la hoja: <strong>{{ cliente.ultimo_pago_anotado|date:"F Y"|default:"ninguno" }}</strong>.</p>
+{% if not meses %}<p class="aviso">Aún no completa su primer mes, no hay nada que poner al día.</p>{% else %}
+<form method="post" class="panel" id="cuenta">{% csrf_token %}
+  {% if hay_editables %}
+  <div class="filtros atajo">
+    <div class="campo"><label for="hasta">Pagó hasta</label>
+      <select id="hasta">
+        <option value="">Elige un mes</option>
+        {% for m in meses %}<option value="{{ m.clave }}" {% if m.periodo == cliente.ultimo_pago_anotado %}selected{% endif %}>{{ m.periodo|date:"F Y"|capfirst }}</option>{% endfor %}
+        <option value="0000-00">No ha pagado ninguno</option>
+      </select></div>
+    <button class="boton secundario" type="button" id="aplicar">Marcar meses</button>
+    <small>Marca como pagado hasta ese mes y como deuda los siguientes. Luego corrige lo que haga falta.</small>
+  </div>
+  {% endif %}
+  <table>
+    <thead><tr><th>Mes</th><th>Estado</th><th>Valor</th></tr></thead>
+    <tbody>{% for m in meses %}
+      <tr {% if not m.fijo %}data-mes="{{ m.clave }}"{% endif %}><td data-t="Mes">{{ m.periodo|date:"F Y"|capfirst }}</td>
+      {% if m.fijo %}<td data-t="Estado"><span class="estado pagada">Pagado</span> <a href="{{ m.factura.get_absolute_url }}">Ver factura</a></td><td data-t="Valor">{{ m.valor|pesos }}</td>
+      {% else %}<td data-t="Estado"><select name="estado_{{ m.clave }}" aria-label="Estado de {{ m.periodo|date:'F Y' }}">{% for clave, texto in m.opciones %}<option value="{{ clave }}" {% if clave == m.estado %}selected{% endif %}>{{ texto }}</option>{% endfor %}</select></td>
+      <td data-t="Valor"><input name="valor_{{ m.clave }}" value="{{ m.valor }}" inputmode="numeric" aria-label="Valor de {{ m.periodo|date:'F Y' }}"></td>{% endif %}</tr>{% endfor %}
+    </tbody>
+  </table>
+  <p>Debe en estos meses: <strong id="total"></strong></p>
+  <div class="acciones"><button class="boton">Guardar y seguir</button>
+    {% for n in cantidades %}{% if n > cantidad %}<a href="?meses={{ n }}">Ver {{ n }} meses</a>{% endif %}{% endfor %}</div>
+</form>
+<script>
+  const filas = [...document.querySelectorAll("[data-mes]")];
+  const estado = (fila) => fila.querySelector("select");
+  function sumar() {
+    const total = filas.filter((f) => estado(f).value === "debe")
+      .reduce((suma, f) => suma + Number(f.querySelector("input").value.replace(/[^0-9]/g, "")), 0);
+    document.querySelector("#total").textContent = "$ " + total.toLocaleString("es-CO");
+  }
+  document.querySelector("#aplicar")?.addEventListener("click", () => {
+    const hasta = document.querySelector("#hasta").value;
+    if (!hasta) return document.querySelector("#hasta").focus();
+    // Lo marcado como «No se cobró» se respeta.
+    for (const f of filas) if (estado(f).value !== "no") estado(f).value = f.dataset.mes <= hasta ? "pagado" : "debe";
+    sumar();
+  });
+  document.querySelector("#cuenta").addEventListener("input", sumar);
+  sumar();
+</script>
+{% endif %}
+{% endblock %}

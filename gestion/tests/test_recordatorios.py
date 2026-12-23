@@ -111,7 +111,9 @@ class RecordatoriosTest(Base):
 class SuspensionTest(Base):
     def setUp(self):
         super().setUp()  # hoy es 5 de marzo de 2026
-        self.ana = self.crear_cliente("ANA RUIZ", telefono="3000000001")
+        self.ana = self.crear_cliente(
+            "ANA RUIZ", telefono="3000000001", pagos_revisados=date(2026, 3, 1)
+        )
         for mes, vence in ((date(2025, 11, 1), date(2025, 12, 10)),
                            (date(2025, 12, 1), date(2026, 1, 10))):
             facturacion.generar(mes, vence)
@@ -142,6 +144,14 @@ class SuspensionTest(Base):
         self.ana.estado = "retirado"
         self.ana.save()
         self.assertEqual(rec.atrasados(), [])
+
+    def test_sin_revisar_no_se_avisa(self):
+        self.ana.pagos_revisados = None
+        self.ana.save()
+        self.assertEqual(rec.atrasados(), [])
+        self.assertContains(self.client.get("/recordatorios/suspension/"), "de 1 cliente.")
+        self.assertRedirects(self.client.post(self.url), "/recordatorios/suspension/")
+        self.assertFalse(Recordatorio.objects.exists())
 
     def test_revisar_y_enviar(self):
         self.assertContains(self.client.get(self.url), "$ 120.000")
