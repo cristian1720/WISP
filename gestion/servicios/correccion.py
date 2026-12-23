@@ -15,7 +15,7 @@ from django.db import connection, transaction
 from django.utils import timezone
 
 from ..models import Cliente, Factura, Pago
-from . import cuentas, facturacion, pagos
+from . import cortes, cuentas, facturacion, pagos
 
 
 @dataclass
@@ -178,4 +178,5 @@ def aplicar(elegidos, usar_fecha_limite=False):
         if correccion is None or desde not in correccion.atrasados:
             raise ValidationError("Algunos pagos cambiaron mientras revisabas. Vuelve a revisar la lista.")
         _mover(correccion, desde, usar_fecha_limite)
+        cortes.al_cambiar_deuda(correccion.cliente)
     return len(elegidos)

@@ -16,7 +16,7 @@ from django.utils import timezone
 
 from ..models import Cliente, Configuracion, Factura, Pago
 from ..templatetags.formato import pesos
-from . import facturacion
+from . import cortes, facturacion
 
 MAXIMO_ADELANTO = 24  # meses
 
@@ -198,6 +198,7 @@ def registrar(
             registrado_por=usuario, soporte=soporte, grupo=grupo,
         )
         facturacion.guardar_pago(pago, factura.pk)
+    cortes.al_cambiar_deuda(cliente)
     return reparto
 
 

@@ -12,6 +12,7 @@ from django.views.decorators.http import require_GET
 from ..forms import ClienteForm, FiltroClientes, ImportarForm, PagoForm, PlanForm
 from ..models import Cliente, Factura, Plan
 from ..servicios import importacion, pagos
+from ..servicios.router import conectar
 from .calendario import Calendario, leer_meses
 from .comun import paginar
 
@@ -42,7 +43,9 @@ def detalle(request, pk):
     return render(
         request,
         "gestion/cliente.html",
-        {"cliente": cliente, "facturas": facturas, "deuda": deuda, "por_revisar": por_revisar,
+        {"cliente": cliente, "corte": cliente.corte, "ultimo_corte": cliente.cortes.first(),
+         "simulado": conectar().simulado,
+         "facturas": facturas, "deuda": deuda, "por_revisar": por_revisar,
          "pagado_hasta": None if deuda else pagos.pagados_hasta([cliente.pk]).get(cliente.pk)},
     )
 

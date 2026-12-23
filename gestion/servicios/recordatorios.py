@@ -134,6 +134,17 @@ class Atraso:
         return numero_whatsapp(self.cliente.telefono)
 
     @property
+    def limite(self):
+        """Último día que se le dio para pagar, o None si no se ha avisado."""
+        if self.avisado:
+            dia = timezone.localtime(self.avisado.creado).date()
+            return dia + timedelta(days=self.configuracion.plazo_suspension)
+
+    @property
+    def plazo_vencido(self):
+        return self.limite is not None and self.limite < timezone.localdate()
+
+    @property
     def texto(self):
         limite = timezone.localdate() + timedelta(days=self.configuracion.plazo_suspension)
         return llenar(

@@ -4,7 +4,8 @@ from django.views.decorators.http import require_GET, require_POST
 
 from ..forms import TextosForm
 from ..models import Cliente, Configuracion, Factura, Recordatorio, Soporte
-from ..servicios import recordatorios
+from ..servicios import cortes, recordatorios
+from ..servicios.router import conectar
 from .comun import paginar
 
 
@@ -60,6 +61,8 @@ def suspension(request):
         "gestion/suspension.html",
         {
             "pagina": paginar(request, recordatorios.atrasados()),
+            "simulado": conectar().simulado,
+            "suspendidos": set(cortes.en_curso().values_list("cliente", flat=True)),
             "por_revisar": Cliente.objects.por_revisar().count(),
             "meses": Configuracion.actual().meses_suspension,
         },

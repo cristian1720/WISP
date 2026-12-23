@@ -1,0 +1,38 @@
+{% extends "gestion/base.html" %}{% load formato %}
+{% block titulo %}Suspender a {{ cliente }}{% endblock %}
+{% block contenido %}
+<div class="titulo"><h1>Suspender a {{ cliente }}</h1>
+  <a class="boton secundario" href="{{ cliente.get_absolute_url }}">Volver</a></div>
+{% include "gestion/_simulado.html" %}
+<section class="panel">
+  <h2>1. Comprueba que es el equipo correcto</h2>
+  <dl>
+    <div><dt>Dirección IP</dt><dd>{{ cliente.ip|default:"Sin IP" }}</dd></div>
+    {% if revision.equipo %}
+    <div><dt>Nombre en la antena</dt><dd>{{ revision.equipo.en_antena|default:"No respondió" }}</dd></div>
+    <div><dt>Nombre en el router</dt><dd>{{ revision.equipo.en_router|default:"Sin nombre" }}</dd></div>
+    {% endif %}
+  </dl>
+</section>
+<section class="panel">
+  <h2>2. Revisa la deuda vencida: {{ revision.total|pesos }}</h2>
+  {% if revision.vencidas %}{% include "gestion/_facturas.html" with facturas=revision.vencidas %}
+  {% else %}<p class="tenue">No tiene facturas vencidas.</p>{% endif %}
+</section>
+<section class="panel">
+  <h2>3. Suspende el servicio</h2>
+  {% if revision.impedimentos %}
+  <p>No se puede suspender:</p>
+  <ul>{% for motivo in revision.impedimentos %}<li>{{ motivo }}</li>{% endfor %}</ul>
+  <p><a href="{% url 'cliente_editar' cliente.pk %}">Editar cliente</a></p>
+  {% else %}
+  <form method="post">{% csrf_token %}
+    {% if revision.dudas %}<p>Marca cada punto después de revisarlo:</p>
+    {% for duda in revision.dudas %}<div class="campo casilla"><label for="duda{{ forloop.counter }}">{{ duda }}</label><input type="checkbox" name="acepta" value="{{ duda }}" id="duda{{ forloop.counter }}" required></div>{% endfor %}
+    {% endif %}
+    <p>Se queda sin internet hasta que registres el pago de todo lo vencido. También puedes reactivarlo tú en cualquier momento.</p>
+    <button class="boton peligro">Suspender a {{ cliente }}</button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

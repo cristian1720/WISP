@@ -13,7 +13,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from ..models import Cliente, Configuracion, Factura, Pago
-from . import facturacion
+from . import cortes, facturacion
 
 SIN_REVISAR, PAGADO, DEBE, NO_SE_COBRO = "", "pagado", "debe", "no"
 OPCIONES = [
@@ -129,6 +129,7 @@ def guardar(cliente, cantidad, marcas, usuario):
             _marcar(cliente, mes, estado, valor if estado != NO_SE_COBRO else 0, usuario)
     cliente.pagos_revisados = None if faltan else timezone.localdate()
     cliente.save(update_fields=["pagos_revisados"])
+    cortes.al_cambiar_deuda(cliente)
     return faltan
 
 

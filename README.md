@@ -15,9 +15,10 @@ App web para administrar los clientes de un proveedor de internet: planes, factu
 - Prepara los avisos de pago por WhatsApp: uno cuando la factura está lista y un recordatorio antes de la fecha límite. Abre el chat con el mensaje escrito y tú lo envías desde tu WhatsApp, sin costo.
 - Muestra el estado de pago de cada cliente: al día, pendiente o cuántos meses debe. Al tocar la barra de estado se filtra la lista. Quien tiene meses sin revisar aparece aparte.
 - Muestra en una gráfica lo recibido cada mes.
-- Lista los clientes con varios meses atrasados y prepara su aviso de suspensión, después de que revises la deuda. Solo es el mensaje: no corta el servicio.
+- Lista los clientes con varios meses atrasados y prepara su aviso de suspensión, después de que revises la deuda. Solo es el mensaje.
+- Suspende el servicio de un cliente y lo reactiva cuando se registra el pago de todo lo vencido. Antes comprueba la IP, la deuda, el aviso y su plazo. Por ahora trabaja con un router simulado: no le quita el internet a nadie.
 
-El envío automático por WhatsApp, los cortes en MikroTik y la publicación en línea son las siguientes etapas.
+El envío automático por WhatsApp, la conexión con el MikroTik para suspender y la publicación en línea son las siguientes etapas.
 
 ## Usarla en tu computador
 

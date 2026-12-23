@@ -189,3 +189,6 @@ label.casilla-mes { cursor: pointer; } label.casilla-mes:hover { border-color: v
 .boton:disabled { opacity: .5; cursor: default; }
 @media (max-width: 700px) { .correcciones td { max-width: none; } }
 #atajos { margin-bottom: 1rem; }
+
+.peligro { background: var(--mal); border-color: var(--mal); }
+.casilla input { flex: none; }
