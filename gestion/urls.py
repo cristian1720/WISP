@@ -1,6 +1,6 @@
 from django.urls import path
 
-from .views import clientes, cuentas, facturas, general, panel, recordatorios, soportes
+from .views import clientes, cortes, cuentas, facturas, general, panel, recordatorios, soportes
 
 urlpatterns = [
     path("", general.inicio, name="inicio"),
@@ -17,6 +17,9 @@ urlpatterns = [
     path("clientes/<int:pk>/pago/", clientes.pagar, name="cliente_pagar"),
     path("cuentas/", cuentas.lista, name="cuentas"),
     path("cuentas/<int:pk>/", cuentas.cliente, name="cuenta"),
+    path("cortes/", cortes.lista, name="cortes"),
+    path("cortes/<int:pk>/", cortes.suspender, name="cortar"),
+    path("cortes/<int:pk>/reactivar/", cortes.reactivar, name="reactivar"),
     path("planes/", clientes.planes, name="planes"),
     path("planes/nuevo/", clientes.editar_plan, name="plan_nuevo"),
     path("planes/<int:pk>/", clientes.editar_plan, name="plan_editar"),

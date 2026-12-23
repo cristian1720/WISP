@@ -213,4 +213,8 @@ def guardar_pago(pago, factura_id):
         raise ValidationError("El valor supera el saldo de la factura.")
     pago.factura = factura
     pago.save()
+    from .cortes import reactivar_si_pago  # aquí para no crear una importación circular
+
+    # Después de guardar: si el router no responde, el pago no se pierde.
+    transaction.on_commit(lambda: reactivar_si_pago(factura.cliente))
     return pago

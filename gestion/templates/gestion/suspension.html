@@ -6,10 +6,12 @@
 <nav class="pestanas" aria-label="Avisos">
   <a href="{% url 'recordatorios' %}">Por enviar</a>
   <a href="{% url 'suspension' %}" aria-current="page">Suspensión</a>
+  <a href="{% url 'cortes' %}">Sin servicio</a>
   <a href="{% url 'recordatorios' %}?ver=enviados">Enviados</a></nav>
+{% include "gestion/_simulado.html" %}
 {% if por_revisar %}<p class="aviso warning">Falta <a href="{% url 'cuentas' %}">poner al día los pagos</a> de {{ por_revisar }} cliente{{ por_revisar|pluralize }}. Los que no tienen ningún pago registrado no aparecen aquí hasta que los revises.</p>{% endif %}
 <section class="panel">
-  <p>Clientes con {{ meses }} o más facturas vencidas. Esto solo prepara el mensaje: no corta el servicio.</p>
+  <p>Clientes con {{ meses }} o más facturas vencidas. Primero envía el aviso. Cuando pase el plazo sin que pague, puedes suspender el servicio.</p>
   {% if pagina.object_list %}
   <table>
     <thead><tr><th>Cliente</th><th>Facturas vencidas</th><th>Desde</th><th class="num">Debe</th><th>Aviso</th><th><span class="oculto">Acciones</span></th></tr></thead>
@@ -19,7 +21,7 @@
       <td data-t="Desde">{{ a.facturas.0.periodo|date:"M Y" }}</td>
       <td data-t="Debe" class="num">{{ a.total|pesos }}</td>
       <td data-t="Aviso">{% if a.avisado %}Enviado el {{ a.avisado.creado|date:"d/m/Y" }}{% else %}Sin enviar{% endif %}</td>
-      <td class="num"><a class="boton{% if a.avisado %} secundario{% endif %}" href="{% url 'suspension_cliente' a.cliente.pk %}">Revisar deuda<span class="oculto"> de {{ a.cliente }}</span></a></td></tr>{% endfor %}
+      <td class="num">{% if a.cliente.pk in suspendidos %}<span class="etiqueta debe-2">Sin servicio</span> {% elif a.plazo_vencido %}<a class="boton" href="{% url 'cortar' a.cliente.pk %}">Suspender<span class="oculto"> a {{ a.cliente }}</span></a> {% endif %}<a class="boton{% if a.avisado %} secundario{% endif %}" href="{% url 'suspension_cliente' a.cliente.pk %}">Revisar deuda<span class="oculto"> de {{ a.cliente }}</span></a></td></tr>{% endfor %}
     </tbody>
   </table>
   {% else %}<p class="tenue">Nadie llega a ese atraso.</p>{% endif %}

@@ -1,0 +1,28 @@
+{% extends "gestion/base.html" %}{% load formato %}
+{% block titulo %}Sin servicio{% endblock %}
+{% block contenido %}
+<div class="titulo"><h1>Recordatorios</h1></div>
+<nav class="pestanas" aria-label="Avisos">
+  <a href="{% url 'recordatorios' %}">Por enviar</a>
+  <a href="{% url 'suspension' %}">Suspensión</a>
+  <a href="{% url 'cortes' %}" aria-current="page">Sin servicio</a>
+  <a href="{% url 'recordatorios' %}?ver=enviados">Enviados</a></nav>
+{% include "gestion/_simulado.html" %}
+<section class="panel">
+  <p>Clientes suspendidos. Al registrar el pago de todo lo vencido, el servicio vuelve solo.</p>
+  {% if pagina.object_list %}
+  <table>
+    <thead><tr><th>Cliente</th><th>IP</th><th>Desde</th><th>Meses vencidos</th><th class="num">Debe</th><th><span class="oculto">Acciones</span></th></tr></thead>
+    <tbody>{% for c in pagina %}
+      <tr><td data-t="Cliente"><a href="{{ c.cliente.get_absolute_url }}">{{ c.cliente }}</a>{% if c.error %}<br><small>Ya pagó, pero no se pudo reactivar: {{ c.error }}</small>{% endif %}</td>
+      <td data-t="IP">{{ c.ip }}</td>
+      <td data-t="Desde">{{ c.creado|date:"d/m/Y H:i" }}</td>
+      <td data-t="Meses vencidos">{{ c.vencidas }}</td>
+      <td data-t="Debe" class="num">{{ c.debe|pesos }}</td>
+      <td class="num"><form method="post" action="{% url 'reactivar' c.cliente.pk %}">{% csrf_token %}<button class="boton secundario">Reactivar<span class="oculto"> a {{ c.cliente }}</span></button></form></td></tr>{% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="tenue">Todos los clientes tienen servicio.</p>{% endif %}
+  {% include "gestion/_paginas.html" %}
+</section>
+{% endblock %}

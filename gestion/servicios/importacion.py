@@ -11,7 +11,7 @@ from datetime import date, datetime, timedelta
 from django.db import transaction
 from openpyxl import load_workbook
 
-from ..models import Cliente, Plan
+from ..models import Cliente, Corte, Plan
 
 MAX_FILAS = 5000
 
@@ -299,6 +299,8 @@ def analizar(filas):
 
     ips_archivo = Counter(fila["ip"] for fila in filas if fila.get("ip"))
 
+    suspendidos = dict(Corte.objects.filter(reactivado=None).values_list("cliente", "ip"))
+
     errores_por_fila = []
     for indice, fila in enumerate(filas):
         cliente = parejas.get(indice)
@@ -316,6 +318,9 @@ def analizar(filas):
             errores.append("Falta la fecha de instalación")
         if ips_archivo[fila.get("ip")] > 1:
             errores.append(f"La IP {fila['ip']} está repetida en el archivo")
+        cortada = cliente and suspendidos.get(cliente.pk)
+        if cortada and fila.get("ip") not in (None, cortada):
+            errores.append("Está suspendido: reactívalo antes de cambiar su IP")
         errores_por_fila.append(errores)
     _marcar_ips_ocupadas(filas, parejas, errores_por_fila)
 

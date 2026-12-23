@@ -13,7 +13,7 @@ def _lista(nombre):
 
 
 # Se muestra en el menú, para saber cuál copia está abierta. Sube con cada entrega.
-VERSION = "5"
+VERSION = "6"
 
 # El modo de desarrollo se pide de forma explícita para no publicarlo por descuido.
 DEBUG = os.environ.get("DJANGO_DEBUG") == "1"

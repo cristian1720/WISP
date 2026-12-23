@@ -56,6 +56,14 @@ class ClienteForm(forms.ModelForm):
         datos = super().clean()
         if datos.get("valor_mensual") is None and datos.get("plan"):
             datos["valor_mensual"] = datos["plan"].valor
+        # Cambiarla dejaría suspendida la IP anterior, que podría pasar a otro cliente.
+        corte = self.instance.corte if self.instance.pk else None
+        if corte and (
+            datos.get("ip") != corte.ip or datos.get("estado") != Cliente.Estado.ACTIVO
+        ):
+            raise ValidationError(
+                "Este cliente está suspendido. Reactívalo antes de cambiar su IP o retirarlo."
+            )
         return datos
 
 
@@ -170,7 +178,8 @@ class ConfirmarSoporteForm(PagoForm):
 class ConfiguracionForm(forms.ModelForm):
     class Meta:
         model = Configuracion
-        fields = ["nombre_empresa", "dia_vencimiento", "primer_mes"]
+        fields = ["nombre_empresa", "dia_vencimiento", "primer_mes", "equipos_red"]
+        widgets = {"equipos_red": forms.Textarea(attrs={"rows": 4})}
 
 
 class TextosForm(forms.ModelForm):

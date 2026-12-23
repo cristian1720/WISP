@@ -3,7 +3,7 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.core.validators import MaxValueValidator, MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator, validate_ipv4_address
 from django.db import models
 from django.db.models import Case, Count, Exists, F, Min, OuterRef, Q, Sum, Value, When
 from django.db.models.functions import Coalesce, ExtractMonth, ExtractYear
@@ -55,6 +55,14 @@ def validar_datos_del_texto(texto):
 
 def validar_texto_suspension(texto):
     _validar_datos(texto, {"nombre", "meses", "valor", "fecha", "pago", "empresa"})
+
+
+def validar_lista_de_ips(texto):
+    for ip in texto.split():
+        try:
+            validate_ipv4_address(ip)
+        except ValidationError:
+            raise ValidationError(f"«{ip}» no es una dirección IP. Escribe una por línea.")
 
 
 class Configuracion(models.Model):
@@ -122,6 +130,13 @@ class Configuracion(models.Model):
         max_length=1000,
         default=TEXTO_SUSPENSION,
         validators=[validar_texto_suspension],
+    )
+    equipos_red = models.TextField(
+        "equipos que nunca se suspenden",
+        blank=True,
+        validators=[validar_lista_de_ips],
+        help_text="Direcciones IP del router, tus antenas principales y tu propio computador, "
+        "una por línea.",
     )
 
     @classmethod
@@ -239,6 +254,11 @@ class Cliente(models.Model):
 
     def get_absolute_url(self):
         return reverse("cliente", args=[self.pk])
+
+    @property
+    def corte(self):
+        """La suspensión en curso, o None si tiene servicio."""
+        return self.cortes.filter(reactivado=None).first()
 
 
 class FacturaQuerySet(models.QuerySet):
@@ -416,4 +436,31 @@ class Recordatorio(models.Model):
             models.UniqueConstraint(
                 fields=["factura", "tipo"], name="un_aviso_de_cada_tipo_por_factura"
             )
+        ]
+
+
+class Corte(models.Model):
+    """Una suspensión del servicio en el router, y cuándo terminó."""
+
+    cliente = models.ForeignKey(Cliente, on_delete=models.PROTECT, related_name="cortes")
+    # La que se suspendió. Se reactiva esta misma, aunque la del cliente cambie después.
+    ip = models.GenericIPAddressField("dirección IP", protocol="IPv4")
+    suspendido_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    creado = models.DateTimeField(auto_now_add=True)
+    reactivado = models.DateTimeField(null=True, blank=True)
+    error = models.CharField(
+        max_length=200, blank=True, help_text="Por qué no se pudo reactivar después de un pago."
+    )
+
+    class Meta:
+        ordering = ["-creado", "-pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["cliente"], condition=Q(reactivado=None), name="un_corte_en_curso_por_cliente"
+            ),
+            models.UniqueConstraint(
+                fields=["ip"], condition=Q(reactivado=None), name="un_corte_en_curso_por_ip"
+            ),
         ]

@@ -8,6 +8,7 @@
 <nav class="pestanas" aria-label="Avisos">
   <a href="{% url 'recordatorios' %}" {% if not ver_enviados %}aria-current="page"{% endif %}>Por enviar</a>
   <a href="{% url 'suspension' %}">Suspensión</a>
+  <a href="{% url 'cortes' %}">Sin servicio</a>
   <a href="?ver=enviados" {% if ver_enviados %}aria-current="page"{% endif %}>Enviados</a></nav>
 <section class="panel">
   {% if not pagina.object_list %}
