@@ -13,20 +13,32 @@ Los recordatorios por WhatsApp, los cortes en MikroTik y la publicación en lín
 
 ## Usarla en tu computador
 
-Necesitas [Python 3.12 o más reciente](https://www.python.org/downloads/). Abre una terminal en esta carpeta.
+Necesitas [Python 3.12 o más reciente](https://www.python.org/downloads/).
 
-Windows (PowerShell):
+### Windows, con doble clic
 
-```powershell
+1. [Descarga el ZIP](https://github.com/cristian1720/WISP/archive/refs/heads/claude/project-thread-suyuar.zip) y extráelo completo.
+2. Abre `iniciar.bat` con doble clic. Si Windows muestra un aviso, elige "Más información" y "Ejecutar de todas formas".
+3. La primera vez instala lo necesario y te pide crear tu usuario y contraseña. Después el navegador se abre solo.
+
+Para abrir la app otro día, repite solo el paso 2. Los datos quedan en la carpeta `WISP-datos` de tu usuario de Windows, así que no se pierden al descargar una versión nueva.
+
+### Windows, a mano
+
+En el Símbolo del sistema (cmd), dentro de esta carpeta:
+
+```bat
 py -m venv venv
 venv\Scripts\python -m pip install -r requirements.txt
-$env:DJANGO_DEBUG = "1"
+set DJANGO_DEBUG=1
 venv\Scripts\python manage.py migrate
 venv\Scripts\python manage.py createsuperuser
 venv\Scripts\python manage.py runserver
 ```
 
-Linux o Mac:
+En PowerShell cambia la tercera línea por `$env:DJANGO_DEBUG = "1"`. Hay que repetir esa línea en cada ventana nueva.
+
+### Linux o Mac
 
 ```bash
 python3 -m venv venv
@@ -39,7 +51,7 @@ venv/bin/python manage.py runserver
 
 Entra a http://localhost:8000 con el usuario que creaste. Para probar, importa `datos_ejemplo/clientes_ejemplo.csv`, que solo tiene datos ficticios.
 
-Los datos quedan en `db.sqlite3` y las fotos de soportes en la carpeta `archivos`. Copia ambos para tener un respaldo.
+Los datos quedan en `db.sqlite3` y las fotos de soportes en `archivos`, dentro de esta carpeta o de `WISP-datos` si usas `iniciar.bat`. Copia ambos para tener un respaldo.
 
 ## Datos personales
 
