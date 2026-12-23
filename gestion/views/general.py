@@ -5,7 +5,7 @@ from django.utils import timezone
 
 from ..forms import ConfiguracionForm
 from ..models import Cliente, Configuracion, Factura, Pago, Soporte
-from ..servicios import recordatorios
+from ..servicios import panel, recordatorios
 
 
 def inicio(request):
@@ -21,6 +21,8 @@ def inicio(request):
         return {"total": sum(saldos), "cantidad": len(saldos)}
 
     contexto = {
+        "grupos": panel.agrupar(panel.cuentas()),
+        "ingresos": panel.ultimos_meses(6),
         "mes": mes,
         "facturado": Factura.objects.vigentes()
         .filter(emision__year=mes.year, emision__month=mes.month)

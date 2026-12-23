@@ -1,0 +1,12 @@
+{% load formato %}{% if ingresos.total %}
+<div class="grafica">
+  <div class="eje" aria-hidden="true">{% for marca in ingresos.marcas %}<span>{{ marca|pesos_corto }}</span>{% endfor %}</div>
+  <ol class="columnas">
+    {% for m in ingresos.meses %}<li><a href="{% url 'pagos' %}?mes={{ m.periodo|date:'Y-m' }}">
+      <span class="zona"><span class="columna{% if m.en_curso %} en-curso{% endif %}" style="height: {{ m.alto }}%"></span></span>
+      <span class="mes">{{ m.periodo|date:"M" }}</span>
+      <span class="globo"><strong>{{ m.total|pesos }}</strong> {{ m.periodo|date:"F \d\e Y"|lower }}{% if m.en_curso %}, en curso{% endif %}<br>{{ m.cantidad }} pago{{ m.cantidad|pluralize }}</span></a></li>
+    {% endfor %}
+  </ol>
+</div>
+{% else %}<p class="tenue">Todavía no hay pagos registrados en estos meses.</p>{% endif %}

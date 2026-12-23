@@ -1,0 +1,8 @@
+{% load formato %}{% url 'estado' as pagina_estado %}<div class="tramos" aria-hidden="true">
+  {% for g in grupos %}{% if g.cantidad %}<a class="tramo {{ g.clave }}" href="{{ pagina_estado }}?ver={{ g.clave }}" data-ver="{{ g.clave }}" style="flex-grow: {{ g.cantidad }}" title="{{ g.nombre }}: {{ g.cantidad }}" tabindex="-1">{{ g.cantidad }}</a>{% endif %}{% endfor %}
+</div>
+<nav class="grupos" aria-label="Filtrar por estado">
+  {% if deben %}<a href="{{ pagina_estado }}" data-ver="" {% if not ver %}aria-current="true"{% endif %}><strong>{{ cuentas|length }}</strong> Todos</a>
+  <a href="{{ pagina_estado }}?ver=debe" data-ver="debe" {% if ver == 'debe' %}aria-current="true"{% endif %}><strong>{{ deben.cantidad }}</strong> Con meses atrasados</a>{% endif %}
+  {% for g in grupos %}{% if g.cantidad or g.clave == ver %}<a href="{{ pagina_estado }}?ver={{ g.clave }}" data-ver="{{ g.clave }}" {% if g.clave == ver %}aria-current="true"{% endif %}><i class="{{ g.clave }}"></i><strong>{{ g.cantidad }}</strong> {{ g.nombre }}</a>{% endif %}{% endfor %}
+</nav>
