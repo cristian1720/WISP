@@ -162,14 +162,14 @@ def nombrar_meses(periodos):
 def atrasados():
     """Clientes activos que llegaron al límite de facturas vencidas, primero los que más deben.
 
-    Quien tiene meses sin revisar no aparece: su deuda todavía no es segura.
+    Quien no tiene pagos registrados ni meses revisados no aparece: no se sabe qué debe.
     """
     configuracion = Configuracion.actual()
     vencidas = (
         Factura.objects.con_saldo()
         .por_estado(Factura.VENCIDA)
         .filter(cliente__estado=Cliente.Estado.ACTIVO)
-        .exclude(cliente__in=Cliente.objects.por_revisar().order_by().values("pk"))
+        .exclude(cliente__in=Cliente.objects.sin_deuda_conocida().order_by().values("pk"))
         .select_related("cliente")
         .order_by("periodo")
     )

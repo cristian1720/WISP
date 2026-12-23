@@ -44,7 +44,7 @@ class CorreccionTest(Base):
         self.assertContains(self.client.get("/"), "corrígelos aquí")
         self.assertContains(self.client.get(self.url), "Ana")
         self.assertContains(self.corregir(), "Pagos corregidos de 1 cliente.")
-        self.assertEqual(self.cubre(), {m: 60000 for m in ("2025-11", "2025-12", "2026-01")})
+        self.assertEqual(self.cubre(), {"2025-11": 60000, "2025-12": 60000, "2026-01": 60000, "2026-02": 0})
         self.assertEqual(
             set(Pago.objects.values_list("fecha", "metodo", "referencia", "anulado")),
             {(date(2026, 3, 5), "nequi", "M1", False)},
@@ -62,7 +62,7 @@ class CorreccionTest(Base):
     def test_reparte_si_los_valores_no_coinciden(self):
         self.adelantar(self.ana, 2, valor=45000)
         self.corregir()
-        self.assertEqual(self.cubre(), {"2025-11": 60000, "2025-12": 30000})
+        self.assertEqual(self.cubre(), {"2025-11": 60000, "2025-12": 30000, "2026-01": 0, "2026-02": 0})
 
     def test_fecha_limite(self):
         self.adelantar(self.ana, 2)

@@ -5,7 +5,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
-from django.db.models import Count, F, Min, Q, Sum
+from django.db.models import Case, Count, Exists, F, Min, OuterRef, Q, Sum, Value, When
 from django.db.models.functions import Coalesce, ExtractMonth, ExtractYear
 from django.urls import reverse
 from django.utils import timezone
@@ -149,15 +149,16 @@ class ClienteQuerySet(models.QuerySet):
     def por_revisar(self):
         """Activos con meses anteriores sin factura que nadie ha revisado.
 
-        De ellos no se sabe si deben, así que no conviene avisarles ni cortarles.
+        Sin pagos registrados, no se sabe si deben alguno de sus meses. Con pagos, los
+        meses que siguen al último pagado ya son deuda y solo quedan por revisar los
+        huecos de este año.
         """
         mes_actual = timezone.localdate().replace(day=1)
-        # El último mes completo puede estar todavía sin facturar: eso no es un hueco.
         ultimo = (mes_actual - timedelta(days=1)).replace(day=1)
-        hasta_ultimo = (
-            ultimo.year * 12 + ultimo.month
-            - ExtractYear("primera_factura") * 12 - ExtractMonth("primera_factura")
-        )
+        enero = ultimo.replace(month=1)
+        primera = (ExtractYear("primera_factura") * 12) + ExtractMonth("primera_factura")
+        gratis = Configuracion.actual().primer_mes == Configuracion.PrimerMes.GRATIS
+        pagos = Pago.objects.filter(factura__cliente=OuterRef("pk"), anulado=False)
         return (
             self.filter(
                 estado=Cliente.Estado.ACTIVO,
@@ -165,16 +166,32 @@ class ClienteQuerySet(models.QuerySet):
                 fecha_instalacion__lt=mes_actual,
             )
             .annotate(
+                con_pagos=Exists(pagos),
                 primera_factura=Min("facturas__periodo"),
+                # El último mes completo puede estar todavía sin facturar: no es un hueco.
                 facturados=Count("facturas", filter=Q(facturas__periodo__lt=ultimo)),
+                del_anio=Count("facturas", filter=Q(facturas__periodo__range=(enero, ultimo))),
+                esperados=Case(
+                    When(fecha_instalacion__lt=enero, then=Value(ultimo.month)),
+                    default=Value(ultimo.month + (not gratis)) - ExtractMonth("fecha_instalacion"),
+                    output_field=models.IntegerField(),
+                ),
             )
             .filter(
-                Q(primera_factura=None)
-                | Q(primera_factura__gt=F("fecha_instalacion"))
-                | Q(facturados__lt=hasta_ultimo)
+                Q(con_pagos=True, del_anio__lt=F("esperados"))
+                | Q(con_pagos=False)
+                & (
+                    Q(primera_factura=None)
+                    | Q(primera_factura__gt=F("fecha_instalacion"))
+                    | Q(facturados__lt=ultimo.year * 12 + ultimo.month - primera)
+                )
             )
             .order_by("nombre", "pk")
         )
+
+    def sin_deuda_conocida(self):
+        """Los que faltan por revisar y no tienen ningún pago: no conviene avisarles."""
+        return self.por_revisar().filter(con_pagos=False)
 
 
 class Cliente(models.Model):

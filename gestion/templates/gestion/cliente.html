@@ -5,12 +5,13 @@
   <a class="boton" href="{% url 'cliente_pagar' cliente.pk %}">Registrar pago</a>
   <a class="boton secundario" href="{% url 'cuenta' cliente.pk %}">Poner al día</a>
   <a class="boton secundario" href="{% url 'cliente_editar' cliente.pk %}">Editar</a></div>
+{% if por_revisar %}<p class="aviso warning">{% if por_revisar.con_pagos %}Tiene meses de este año sin revisar, anteriores a los que ya registraste.{% else %}Todavía no tiene pagos registrados, así que no se sabe qué meses debe.{% endif %} <a href="{% url 'cuenta' cliente.pk %}">Ponlo al día</a>.</p>{% endif %}
 <section class="panel">
   <dl>
     <div><dt>Estado</dt><dd><span class="estado {{ cliente.estado }}">{{ cliente.get_estado_display }}</span></dd></div>
     <div><dt>Plan</dt><dd>{{ cliente.plan }}</dd></div>
     <div><dt>Paga al mes</dt><dd>{{ cliente.valor_mensual|pesos }}</dd></div>
-    <div><dt>Debe hoy</dt><dd>{{ deuda|pesos }}</dd></div>
+    <div><dt>Debe hoy</dt><dd>{% if por_revisar and not deuda %}Por revisar{% else %}<strong>{{ deuda|pesos }}</strong>{% endif %}</dd></div>
     {% if pagado_hasta %}<div><dt>Pagado hasta</dt><dd><strong>{{ pagado_hasta|date:"F Y"|lower }}</strong></dd></div>{% endif %}
     <div><dt>WhatsApp</dt><dd>{{ cliente.telefono|default:"Sin número" }}</dd></div>
     <div><dt>Dirección</dt><dd>{{ cliente.direccion|default:"Sin dirección" }}</dd></div>

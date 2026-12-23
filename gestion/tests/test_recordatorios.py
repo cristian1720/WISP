@@ -137,6 +137,7 @@ class SuspensionTest(Base):
         self.assertEqual(rec.atrasados()[0].total, 100000)
         self.pagar(date(2025, 11, 1), 40000)
         self.assertEqual(rec.atrasados(), [])
+        self.pagar(date(2025, 12, 1))  # solo queda enero vencido
         self.assertRedirects(self.client.post(self.url), "/recordatorios/suspension/")
         self.assertFalse(Recordatorio.objects.exists())
 

@@ -35,7 +35,7 @@ class CalendarioTest(Base):
         tipos = self.tipos()
         self.assertEqual(
             [tipos[m] for m in ("2025-10", "2025-11", "2025-12", "2026-01", "2026-02", "2026-03")],
-            ["fuera", "revisar", "no", "pagado", "revisar", "adelanto"],
+            ["fuera", "revisar", "no", "pagado", "debe", "adelanto"],
         )
         self.assertEqual(len(tipos) % 12, 0)
         self.revisar()
@@ -78,13 +78,13 @@ class CalendarioTest(Base):
 
     def test_mes_sin_revisar(self):
         self.pagar(["2025-11"], 60000)
-        factura = Factura.objects.get()
+        factura = Factura.objects.get(periodo=date(2025, 11, 1))
         self.assertEqual(factura.vencimiento, date(2025, 12, 10))
         self.assertEqual(Pago.objects.get().fecha, date(2026, 3, 5))
-        # Diciembre y enero siguen sin revisar, aunque ya tenga su primera factura.
-        self.assertEqual(self.tipos()["2025-12"], "revisar")
-        self.assertIn(self.ana, Cliente.objects.por_revisar())
-        self.pagar(["2025-12", "2026-01"], 120000)
+        # Los meses que siguen al pagado ya son deuda, hasta el último completo.
+        tipos = self.tipos()
+        self.assertEqual([tipos[m] for m in ("2025-12", "2026-01", "2026-02", "2026-03")],
+                         ["debe", "debe", "debe", "adelanto"])
         self.assertNotIn(self.ana, Cliente.objects.por_revisar())
 
     def test_rechaza_meses_que_no_se_pueden_pagar(self):

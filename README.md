@@ -8,7 +8,8 @@ App web para administrar los clientes de un proveedor de internet: planes, factu
 - Genera las facturas de cada mes para los clientes activos, sin duplicarlas. Se cobra mes vencido: diciembre se paga hasta el día configurado de enero.
 - Registra pagos completos o abonos. Cada factura queda pagada, pendiente o vencida según sus pagos y su fecha límite.
 - Recibe pagos adelantados: en un calendario se tocan los meses que paga el cliente, también atrasados, y un solo comprobante puede cubrir varios. Si no se elige ninguno, cubre primero lo que debe y, con lo que sobre, los próximos meses. El dinero cuenta en el mes en que entró.
-- Pone al día los pagos anteriores: por cada cliente se marca qué meses pagó, cuáles debe y cuáles no se cobraron. Un mes sin revisar no cuenta como deuda.
+- Pone al día los pagos anteriores: por cada cliente se marca qué meses pagó, cuáles debe y cuáles no se cobraron. Mientras un cliente no tenga ningún pago registrado, sus meses sin revisar no cuentan como deuda.
+- Cuenta como deuda los meses terminados que siguen al último pagado. El mes en curso no se debe hasta que termine.
 - Corrige pagos atrasados que quedaron como adelantos: en Pagos se revisa a qué meses pasan antes de guardar.
 - Lee fotos de soportes de pago (Nequi y otros), propone el cliente y registra el pago cuando lo confirmas. La lectura se hace en el mismo equipo, sin costo y sin enviar las fotos a terceros.
 - Prepara los avisos de pago por WhatsApp: uno cuando la factura está lista y un recordatorio antes de la fecha límite. Abre el chat con el mensaje escrito y tú lo envías desde tu WhatsApp, sin costo.

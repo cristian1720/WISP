@@ -13,7 +13,7 @@ def _lista(nombre):
 
 
 # Se muestra en el menú, para saber cuál copia está abierta. Sube con cada entrega.
-VERSION = "4"
+VERSION = "5"
 
 # El modo de desarrollo se pide de forma explícita para no publicarlo por descuido.
 DEBUG = os.environ.get("DJANGO_DEBUG") == "1"
@@ -46,6 +46,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     # Toda página exige sesión iniciada, salvo las que se marquen como públicas.
     "django.contrib.auth.middleware.LoginRequiredMiddleware",
+    "gestion.middleware.DeudasAlDia",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]

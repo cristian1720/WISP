@@ -6,6 +6,7 @@ from datetime import date, timedelta
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Max
 from django.utils import timezone
 from django.utils.formats import date_format
 
@@ -125,6 +126,56 @@ def generar(periodo, vencimiento=None):
     # Si dos personas generan a la vez, la restricción única descarta las repetidas.
     Factura.objects.bulk_create(propuesta.facturas, ignore_conflicts=True)
     return Factura.objects.count() - antes
+
+
+def facturar_despues_del_ultimo_pago():
+    """Los meses ya terminados que siguen al último pagado se deben; el mes en curso no.
+
+    Solo aplica a clientes con algún pago registrado: de los demás no se sabe qué deben.
+    """
+    ultimo_completo = mes_por_facturar()
+    ultimo_pagado = dict(
+        Pago.objects.filter(
+            anulado=False,
+            factura__cliente__estado=Cliente.Estado.ACTIVO,
+            factura__cliente__valor_mensual__gt=0,
+        )
+        .order_by()
+        .values_list("factura__cliente")
+        .annotate(Max("factura__periodo"))
+    )
+    atrasados = {pk: mes for pk, mes in ultimo_pagado.items() if mes < ultimo_completo}
+    if not atrasados:
+        return 0
+    # Incluye las anuladas: un mes marcado como «No se cobró» se respeta.
+    existentes = set(
+        Factura.objects.filter(cliente__in=atrasados, periodo__gt=min(atrasados.values()))
+        .order_by()
+        .values_list("cliente_id", "periodo")
+    )
+    faltan = []
+    for pk, periodo in atrasados.items():
+        while (periodo := mes_siguiente(periodo)) <= ultimo_completo:
+            if (pk, periodo) not in existentes:
+                faltan.append((pk, periodo))
+    if not faltan:
+        return 0
+    clientes = Cliente.objects.select_related("plan").in_bulk({pk for pk, _ in faltan})
+    primer_mes = Configuracion.actual().primer_mes
+    facturas = [
+        Factura(
+            cliente=clientes[pk],
+            periodo=periodo,
+            concepto=concepto(clientes[pk], periodo),
+            valor=valor,
+            emision=mes_siguiente(periodo),
+            vencimiento=vencimiento_normal(periodo),
+        )
+        for pk, periodo in faltan
+        if (valor := valor_del_mes(clientes[pk], periodo, primer_mes))
+    ]
+    Factura.objects.bulk_create(facturas, ignore_conflicts=True)
+    return len(facturas)
 
 
 def exigir_referencia_nueva(metodo, referencia):

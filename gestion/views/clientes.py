@@ -38,10 +38,11 @@ def detalle(request, pk):
     cliente = get_object_or_404(Cliente.objects.select_related("plan"), pk=pk)
     facturas = Factura.objects.con_saldo().filter(cliente=cliente)
     deuda = sum(f.saldo for f in facturas.por_cobrar())
+    por_revisar = Cliente.objects.por_revisar().filter(pk=pk).first()
     return render(
         request,
         "gestion/cliente.html",
-        {"cliente": cliente, "facturas": facturas, "deuda": deuda,
+        {"cliente": cliente, "facturas": facturas, "deuda": deuda, "por_revisar": por_revisar,
          "pagado_hasta": None if deuda else pagos.pagados_hasta([cliente.pk]).get(cliente.pk)},
     )
 

@@ -32,6 +32,7 @@ class Cuenta:
     cliente: Cliente
     facturas: list  # de la más antigua a la más reciente
     por_revisar: bool
+    sin_deuda_conocida: bool
     pagado_hasta: date | None = None  # solo si adelantó el mes en curso o los siguientes
 
     @property
@@ -47,7 +48,8 @@ class Cuenta:
         # Sin valor va primero: mientras no lo tenga, tampoco se puede poner al día.
         if not self.facturas and not self.cliente.valor_mensual:
             return SIN_VALOR
-        if self.por_revisar:
+        # Si ya tiene pagos, lo que debe después del último sí se conoce.
+        if self.por_revisar and (self.sin_deuda_conocida or not self.facturas):
             return POR_REVISAR
         if self.vencidas:
             return f"{DEBE}-{min(self.vencidas, 3)}"
@@ -70,7 +72,7 @@ class Grupo:
 
 def cuentas():
     """Los clientes activos, primero los que más meses deben."""
-    por_revisar = set(Cliente.objects.por_revisar().values_list("pk", flat=True))
+    por_revisar = dict(Cliente.objects.por_revisar().values_list("pk", "con_pagos"))
     facturas = defaultdict(list)
     sin_pagar = Factura.objects.con_saldo().por_cobrar().filter(
         cliente__estado=Cliente.Estado.ACTIVO
@@ -81,7 +83,8 @@ def cuentas():
     adelantos = pagos.pagados_hasta(clientes.order_by())
     lista = [
         Cuenta(
-            cliente, facturas[cliente.pk], cliente.pk in por_revisar, adelantos.get(cliente.pk)
+            cliente, facturas[cliente.pk], cliente.pk in por_revisar,
+            por_revisar.get(cliente.pk) is False, adelantos.get(cliente.pk),
         )
         for cliente in clientes
     ]
