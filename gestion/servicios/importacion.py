@@ -291,7 +291,7 @@ def analizar(filas):
             if fila.get("valor") is not None:
                 valores_plan[clave][fila["valor"]] += 1
     nuevos = {
-        clave: Plan(nombre=nombre, valor=valores_plan[clave].most_common(1)[0][0])
+        clave: Plan(nombre=nombre, valor=valores_plan[clave].most_common(1)[0][0], vigente=False)
         for clave, nombre in nombres_plan.items()
         if valores_plan[clave]
     }
@@ -340,6 +340,11 @@ def analizar(filas):
             }
             if cliente is None and propuestos["valor_mensual"] is None:
                 propuestos["valor_mensual"] = plan.valor
+            if cliente and cliente.plan.vigente and plan and not plan.vigente:
+                # Las megas de la hoja no deshacen un plan que ya se corrigió en la app.
+                propuestos["plan"] = None
+            if cliente and cliente.valor_mensual and not propuestos["valor_mensual"]:
+                propuestos["valor_mensual"] = None  # un 0 en la hoja es un dato sin llenar
             for campo, nuevo in propuestos.items():
                 # Una celda vacía no borra lo que ya está guardado.
                 if nuevo is not None and (cliente is None or getattr(cliente, campo) != nuevo):

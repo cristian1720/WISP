@@ -133,9 +133,24 @@ class Configuracion(models.Model):
         super().save(*args, **kwargs)
 
 
+class PlanQuerySet(models.QuerySet):
+    def en_uso(self):
+        """Los que se venden y los anteriores que todavía tiene algún cliente."""
+        return self.filter(
+            Q(vigente=True) | Exists(Cliente.objects.filter(plan=OuterRef("pk")))
+        )
+
+
 class Plan(models.Model):
     nombre = models.CharField(max_length=80, unique=True)
     valor = models.PositiveIntegerField("valor mensual")
+    vigente = models.BooleanField(
+        "se vende actualmente",
+        default=True,
+        help_text="Los clientes con un plan que ya no se vende quedan marcados para revisar.",
+    )
+
+    objects = PlanQuerySet.as_manager()
 
     class Meta:
         ordering = ["valor", "nombre"]
@@ -189,6 +204,12 @@ class ClienteQuerySet(models.QuerySet):
             .order_by("nombre", "pk")
         )
 
+    def plan_por_revisar(self):
+        """Activos con un plan que ya no se vende o que no pagan lo que vale su plan."""
+        return self.filter(estado=Cliente.Estado.ACTIVO).filter(
+            Q(plan__vigente=False) | ~Q(valor_mensual=F("plan__valor"))
+        )
+
     def sin_deuda_conocida(self):
         """Los que faltan por revisar y no tienen ningún pago: no conviene avisarles."""
         return self.por_revisar().filter(con_pagos=False)
@@ -239,6 +260,12 @@ class Cliente(models.Model):
 
     def get_absolute_url(self):
         return reverse("cliente", args=[self.pk])
+
+    @property
+    def plan_por_revisar(self):
+        return self.estado == self.Estado.ACTIVO and (
+            not self.plan.vigente or self.valor_mensual != self.plan.valor
+        )
 
 
 class FacturaQuerySet(models.QuerySet):

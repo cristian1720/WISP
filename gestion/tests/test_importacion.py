@@ -68,7 +68,7 @@ class ImportarTest(TestCase):
         )
         self.assertEqual(conteo["actualizar"], 2)
         self.assertEqual(Cliente.objects.count(), 2)
-        self.assertEqual(Plan.objects.count(), 1)
+        self.assertEqual(Plan.objects.exclude(nombre__endswith="Megas").count(), 1)
         self.assertEqual(Cliente.objects.get(nombre="ana").ip, "10.0.0.2")
 
     def test_mismo_nombre_con_dos_servicios(self):

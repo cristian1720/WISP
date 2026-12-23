@@ -9,7 +9,7 @@
 <section class="panel">
   <dl>
     <div><dt>Estado</dt><dd><span class="estado {{ cliente.estado }}">{{ cliente.get_estado_display }}</span></dd></div>
-    <div><dt>Plan</dt><dd>{{ cliente.plan }}</dd></div>
+    <div><dt>Plan</dt><dd>{{ cliente.plan }}{% if cliente.plan_por_revisar %} <a class="etiqueta a-tiempo" href="{% url 'planes_revisar' %}">Revisar</a>{% endif %}</dd></div>
     <div><dt>Paga al mes</dt><dd>{{ cliente.valor_mensual|pesos }}</dd></div>
     <div><dt>Debe hoy</dt><dd>{% if por_revisar and not deuda %}Por revisar{% else %}<strong>{{ deuda|pesos }}</strong>{% endif %}</dd></div>
     {% if pagado_hasta %}<div><dt>Pagado hasta</dt><dd><strong>{{ pagado_hasta|date:"F Y"|lower }}</strong></dd></div>{% endif %}

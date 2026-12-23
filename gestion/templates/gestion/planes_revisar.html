@@ -1,0 +1,45 @@
+{% extends "gestion/base.html" %}{% load formato %}
+{% block titulo %}Revisar planes{% endblock %}
+{% block contenido %}
+<div class="titulo"><h1>Revisar planes</h1><a href="{% url 'planes' %}">Ver planes</a></div>
+<p>Vendes {% for p in vigentes %}{% if not forloop.first %}{% if forloop.last %} y {% else %}, {% endif %}{% endif %}<strong>{{ p }}</strong> a {{ p.valor|pesos }}{% endfor %}.</p>
+{% if not filas %}
+<section class="panel"><p>Todos los clientes activos coinciden con uno de tus planes.</p></section>
+{% else %}
+<form method="post" class="panel">{% csrf_token %}
+  <p>{% if excepciones %}<strong>{{ excepciones }} por corregir a mano</strong>: elige su plan. {% endif %}{% if sugeridos %}<strong>{{ sugeridos }} con plan sugerido</strong>, porque pagan justo lo que vale: solo cambia el plan, siguen pagando lo mismo.{% endif %}</p>
+  <table class="correcciones">
+    <thead><tr><th>Cliente</th><th>Hoy</th><th>Por qué</th><th>Plan</th><th>Paga al mes</th></tr></thead>
+    <tbody>{% for f in filas %}
+      <tr data-valor="{{ f.revision.cliente.valor_mensual }}">
+        <td data-t="Cliente"><a href="{{ f.revision.cliente.get_absolute_url }}">{{ f.revision.cliente }}</a></td>
+        <td data-t="Hoy">{{ f.revision.cliente.plan }}, {{ f.revision.cliente.valor_mensual|pesos }}</td>
+        <td data-t="Por qué">{% if f.revision.sugerido %}{{ f.revision.motivo }}{% else %}<span class="etiqueta a-tiempo">Corregir</span> {{ f.revision.motivo }}{% endif %}</td>
+        <td data-t="Plan"><select name="plan_{{ f.revision.cliente.pk }}" aria-label="Plan de {{ f.revision.cliente }}"><option value="">Dejar marcado</option>{% for p in vigentes %}<option value="{{ p.pk }}" data-valor="{{ p.valor }}" {% if p.pk|stringformat:"d" == f.plan %}selected{% endif %}>{{ p }}</option>{% endfor %}</select></td>
+        <td data-t="Paga al mes"><input name="valor_{{ f.revision.cliente.pk }}" value="{{ f.valor }}" inputmode="numeric" aria-label="Valor de {{ f.revision.cliente }}"></td>
+      </tr>{% endfor %}
+    </tbody>
+  </table>
+  <p class="tenue">Al elegir un plan se pone su valor, y puedes cambiarlo. Si queda con otro valor, el cliente seguirá marcado. Las facturas que ya existen no cambian.</p>
+  <div class="acciones"><button class="boton" id="guardar">Guardar</button></div>
+</form>
+<script>
+  const filas = [...document.querySelectorAll("[data-valor]:is(tr)")];
+  const boton = document.getElementById("guardar");
+  function contar() {
+    const n = filas.filter((f) => f.querySelector("select").value).length;
+    boton.disabled = !n;
+    boton.textContent = `Guardar ${n} cliente${n === 1 ? "" : "s"}`;
+  }
+  for (const fila of filas) {
+    const plan = fila.querySelector("select");
+    plan.addEventListener("change", () => {
+      const valor = plan.selectedOptions[0].dataset.valor ?? fila.dataset.valor;
+      fila.querySelector("input").value = valor === "0" ? "" : valor;
+      contar();
+    });
+  }
+  contar();
+</script>
+{% endif %}
+{% endblock %}

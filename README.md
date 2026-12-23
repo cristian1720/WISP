@@ -5,6 +5,7 @@ App web para administrar los clientes de un proveedor de internet: planes, factu
 ## Qué hace
 
 - Importa la hoja de clientes (Excel o CSV) y muestra los cambios antes de guardar.
+- Marca a los clientes que no coinciden con los planes que se venden (6, 8 y 10 megas) y permite corregir varios a la vez.
 - Genera las facturas de cada mes para los clientes activos, sin duplicarlas. Se cobra mes vencido: diciembre se paga hasta el día configurado de enero.
 - Registra pagos completos o abonos. Cada factura queda pagada, pendiente o vencida según sus pagos y su fecha límite.
 - Recibe pagos adelantados: en un calendario se tocan los meses que paga el cliente, también atrasados, y un solo comprobante puede cubrir varios. Si no se elige ninguno, cubre primero lo que debe y, con lo que sobre, los próximos meses. El dinero cuenta en el mes en que entró.

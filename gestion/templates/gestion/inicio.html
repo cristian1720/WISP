@@ -31,6 +31,7 @@
 {% if atrasados %}<p class="aviso">Tienes <a href="{% url 'suspension' %}">{{ atrasados }} cliente{{ atrasados|pluralize }} con varios meses atrasados</a> sin aviso de suspensión.</p>{% endif %}
 {% if por_corregir %}<p class="aviso warning">{{ por_corregir }} cliente{{ por_corregir|pluralize }} tiene{{ por_corregir|pluralize:"n" }} meses adelantados y también meses atrasados. Si eran pagos atrasados, <a href="{% url 'pagos_corregir' %}">corrígelos aquí</a>.</p>{% endif %}
 {% if por_revisar %}<p class="aviso warning">Falta <a href="{% url 'cuentas' %}">poner al día los pagos anteriores</a> de {{ por_revisar }} cliente{{ por_revisar|pluralize }}. Mientras tanto, esos meses no cuentan como deuda.</p>{% endif %}
+{% if planes_por_revisar %}<p class="aviso warning"><a href="{% url 'planes_revisar' %}">{{ planes_por_revisar }} cliente{{ planes_por_revisar|pluralize }}</a> no coincide{{ planes_por_revisar|pluralize:"n" }} con los planes que vendes.</p>{% endif %}
 {% if sin_telefono %}
 <p class="aviso warning">{{ sin_telefono }} de {{ clientes.activos }} clientes activos no tienen WhatsApp guardado. Lo necesitarán para recibir recordatorios.</p>
 {% endif %}

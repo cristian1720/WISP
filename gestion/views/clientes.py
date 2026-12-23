@@ -1,4 +1,5 @@
 import csv
+import re
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
@@ -12,6 +13,7 @@ from django.views.decorators.http import require_GET
 from ..forms import ClienteForm, FiltroClientes, ImportarForm, PagoForm, PlanForm
 from ..models import Cliente, Factura, Plan
 from ..servicios import importacion, pagos
+from ..servicios import planes as servicio_planes
 from .calendario import Calendario, leer_meses
 from .comun import paginar
 
@@ -165,10 +167,59 @@ def plantilla(request):
 
 @require_GET
 def planes(request):
-    planes = Plan.objects.annotate(
+    planes = Plan.objects.en_uso().annotate(
         activos=Count("clientes", filter=Q(clientes__estado=Cliente.Estado.ACTIVO))
     )
-    return render(request, "gestion/planes.html", {"planes": planes})
+    return render(
+        request,
+        "gestion/planes.html",
+        {
+            "planes": planes.order_by("-vigente", "valor", "nombre"),
+            "por_revisar": Cliente.objects.plan_por_revisar().count(),
+        },
+    )
+
+
+def revisar_planes(request):
+    """Marca a quien no coincide con un plan que se vende y corrige varios a la vez."""
+    enviado = request.POST if request.method == "POST" else {}
+    if request.method == "POST":
+        cambios = {}
+        for campo, plan in enviado.items():
+            if campo.startswith("plan_") and plan.isdigit():
+                pk = campo.removeprefix("plan_")
+                digitos = re.sub(r"[.,$\s]", "", enviado.get(f"valor_{pk}", ""))
+                valor = int(digitos) if re.fullmatch(r"[0-9]{1,9}", digitos) else 0
+                cambios[int(pk)] = (int(plan), valor)
+        try:
+            if not cambios:
+                raise ValidationError("Elige el plan de al menos un cliente.")
+            guardados = servicio_planes.aplicar(cambios)
+        except ValidationError as error:
+            messages.error(request, error.messages[0])
+        else:
+            messages.success(request, f"Clientes corregidos: {guardados}.")
+            return redirect("planes_revisar")
+    lista = servicio_planes.por_revisar()
+    filas = []
+    for revision in lista:
+        pk = revision.cliente.pk
+        sugerido = str(revision.sugerido.pk) if revision.sugerido else ""
+        filas.append({
+            "revision": revision,
+            "plan": enviado.get(f"plan_{pk}", sugerido),
+            "valor": enviado.get(f"valor_{pk}", revision.cliente.valor_mensual or ""),
+        })
+    return render(
+        request,
+        "gestion/planes_revisar.html",
+        {
+            "filas": filas,
+            "vigentes": Plan.objects.filter(vigente=True),
+            "excepciones": sum(r.sugerido is None for r in lista),
+            "sugeridos": sum(r.sugerido is not None for r in lista),
+        },
+    )
 
 
 @transaction.atomic

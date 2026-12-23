@@ -24,7 +24,7 @@ class PlanForm(forms.ModelForm):
 
     class Meta:
         model = Plan
-        fields = ["nombre", "valor"]
+        fields = ["nombre", "valor", "vigente"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -51,6 +51,10 @@ class ClienteForm(forms.ModelForm):
             "telefono": forms.TextInput(attrs={"type": "tel"}),
             "notas": forms.Textarea(attrs={"rows": 3}),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["plan"].queryset = Plan.objects.en_uso()
 
     def clean(self):
         datos = super().clean()
@@ -189,7 +193,7 @@ class TextosForm(forms.ModelForm):
 
 class FiltroClientes(forms.Form):
     q = forms.CharField(label="Buscar", required=False)
-    plan = forms.ModelChoiceField(Plan.objects.all(), required=False, empty_label="Todos")
+    plan = forms.ModelChoiceField(Plan.objects.en_uso(), required=False, empty_label="Todos")
     estado = forms.ChoiceField(
         choices=[("", "Todos"), *Cliente.Estado.choices], required=False
     )

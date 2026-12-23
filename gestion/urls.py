@@ -18,6 +18,7 @@ urlpatterns = [
     path("cuentas/", cuentas.lista, name="cuentas"),
     path("cuentas/<int:pk>/", cuentas.cliente, name="cuenta"),
     path("planes/", clientes.planes, name="planes"),
+    path("planes/revisar/", clientes.revisar_planes, name="planes_revisar"),
     path("planes/nuevo/", clientes.editar_plan, name="plan_nuevo"),
     path("planes/<int:pk>/", clientes.editar_plan, name="plan_editar"),
     path("facturas/", facturas.lista, name="facturas"),

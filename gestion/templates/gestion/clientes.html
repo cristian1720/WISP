@@ -17,7 +17,7 @@
     <tbody>
     {% for c in pagina %}
       <tr><td data-t="Nombre"><a href="{{ c.get_absolute_url }}">{{ c.nombre }}</a></td>
-        <td data-t="Plan">{{ c.plan }}</td>
+        <td data-t="Plan">{{ c.plan }}{% if c.plan_por_revisar %} <span class="etiqueta a-tiempo">Revisar</span>{% endif %}</td>
         <td data-t="Valor" class="num">{{ c.valor_mensual|pesos }}</td>
         <td data-t="IP">{{ c.ip|default:"Sin IP" }}</td>
         <td data-t="WhatsApp">{{ c.telefono|default:"Sin número" }}</td>
