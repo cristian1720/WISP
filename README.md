@@ -7,6 +7,7 @@ App web para administrar los clientes de un proveedor de internet: planes, factu
 - Importa la hoja de clientes (Excel o CSV) y muestra los cambios antes de guardar.
 - Genera las facturas de cada mes para los clientes activos, sin duplicarlas. Se cobra mes vencido: diciembre se paga hasta el día configurado de enero.
 - Registra pagos completos o abonos. Cada factura queda pagada, pendiente o vencida según sus pagos y su fecha límite.
+- Recibe pagos adelantados: cubre primero lo que el cliente debe y, con lo que sobre, los próximos meses. El dinero cuenta en el mes en que entró.
 - Pone al día los pagos anteriores: por cada cliente se marca qué meses pagó, cuáles debe y cuáles no se cobraron. Un mes sin revisar no cuenta como deuda.
 - Lee fotos de soportes de pago (Nequi y otros), propone el cliente y registra el pago cuando lo confirmas. La lectura se hace en el mismo equipo, sin costo y sin enviar las fotos a terceros.
 - Prepara los avisos de pago por WhatsApp: uno cuando la factura está lista y un recordatorio antes de la fecha límite. Abre el chat con el mensaje escrito y tú lo envías desde tu WhatsApp, sin costo.
@@ -22,9 +23,11 @@ Necesitas [Python 3.12 o más reciente](https://www.python.org/downloads/).
 
 ### Windows, con doble clic
 
-1. [Descarga el ZIP](https://github.com/cristian1720/WISP/archive/refs/heads/claude/project-thread-pyh74n.zip) y extráelo completo.
+1. [Descarga el ZIP](https://github.com/cristian1720/WISP/archive/refs/heads/claude/project-thread-suyuar.zip) y extráelo completo.
 2. Abre `iniciar.bat` con doble clic. Si Windows muestra un aviso, elige "Más información" y "Ejecutar de todas formas".
 3. La primera vez instala lo necesario y te pide crear tu usuario y contraseña. Después el navegador se abre solo.
+
+Antes de abrir una versión nueva, cierra la ventana negra de la anterior. En el menú de la app se ve el número de versión.
 
 Para abrir la app otro día, repite solo el paso 2. Los datos quedan en la carpeta `WISP-datos` de tu usuario de Windows, así que no se pierden al descargar una versión nueva.
 

@@ -228,21 +228,29 @@ class FacturaQuerySet(models.QuerySet):
         vigentes = self.vigentes()
         if estado == Factura.PAGADA:
             return vigentes.filter(saldo__lte=0)
+        if estado == Factura.PROGRAMADA:
+            return vigentes.filter(saldo__gt=0, emision__gt=hoy)
         if estado == Factura.VENCIDA:
-            return vigentes.filter(saldo__gt=0, vencimiento__lt=hoy)
+            return self.por_cobrar().filter(vencimiento__lt=hoy)
         if estado == Factura.PENDIENTE:
-            return vigentes.filter(saldo__gt=0, vencimiento__gte=hoy)
+            return self.por_cobrar().filter(vencimiento__gte=hoy)
         return self
+
+    def por_cobrar(self):
+        """Lo que ya se debe. No incluye meses adelantados a medias, que aún no se cobran."""
+        return self.vigentes().filter(saldo__gt=0, emision__lte=timezone.localdate())
 
 
 class Factura(models.Model):
     # El estado se calcula con los pagos y la fecha, así nunca queda desactualizado.
     PAGADA, PENDIENTE, VENCIDA, ANULADA = "pagada", "pendiente", "vencida", "anulada"
+    PROGRAMADA = "programada"  # mes futuro con un adelanto que no lo cubre completo
     ESTADOS = [
         (PAGADA, "Pagada"),
         (PENDIENTE, "Pendiente"),
         (VENCIDA, "Vencida"),
         (ANULADA, "Anulada"),
+        (PROGRAMADA, "Programada"),
     ]
 
     cliente = models.ForeignKey(Cliente, on_delete=models.PROTECT, related_name="facturas")
@@ -280,6 +288,8 @@ class Factura(models.Model):
             return self.ANULADA
         if self.saldo <= 0:
             return self.PAGADA
+        if self.emision > timezone.localdate():
+            return self.PROGRAMADA
         return self.VENCIDA if self.vencimiento < timezone.localdate() else self.PENDIENTE
 
     @property
@@ -344,6 +354,10 @@ class Pago(models.Model):
     anulado = models.BooleanField(default=False)
     soporte = models.ForeignKey(
         Soporte, on_delete=models.PROTECT, null=True, blank=True, related_name="pagos"
+    )
+    grupo = models.UUIDField(
+        null=True, blank=True, db_index=True,
+        help_text="Une las partes de un mismo pago repartido entre varias facturas.",
     )
 
     class Meta:

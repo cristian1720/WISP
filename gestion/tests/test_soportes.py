@@ -155,7 +155,7 @@ class SoportesTest(Base):
     def test_rechaza_referencia_usada_y_exceso(self):
         self.subir(imagen("red"), imagen("blue"))
         primero, segundo = Soporte.objects.all()
-        self.assertContains(self.confirmar(primero, valor=120001), "supera lo que debe")
+        self.assertContains(self.confirmar(primero, valor=120001), "Sobran $ 1 después")
         self.confirmar(primero)
         self.assertContains(self.confirmar(segundo, referencia="m12345678"), "ya se usó")
         self.assertContains(self.client.get(f"/soportes/{segundo.pk}/"), "Posible soporte repetido")

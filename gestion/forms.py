@@ -164,7 +164,11 @@ class ConfirmarSoporteForm(PagoForm):
         Cliente.objects.all(), empty_label="Elige el cliente"
     )
 
-    field_order = ["cliente", "valor", "fecha", "metodo", "referencia"]
+    adelantar = forms.BooleanField(
+        label="Si sobra dinero, guardarlo como adelanto de los próximos meses", required=False
+    )
+
+    field_order = ["cliente", "valor", "fecha", "metodo", "referencia", "adelantar"]
 
 
 class ConfiguracionForm(forms.ModelForm):

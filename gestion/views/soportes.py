@@ -6,7 +6,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from ..forms import ConfirmarSoporteForm, SubirSoportesForm
 from ..models import Cliente, Soporte
-from ..servicios import facturacion, soportes
+from ..servicios import facturacion, pagos, soportes
 from .comun import paginar
 
 
@@ -72,14 +72,14 @@ def detalle(request, pk):
             try:
                 reparto = soportes.confirmar(
                     pk, datos["cliente"], datos["valor"], datos["fecha"], datos["metodo"],
-                    datos["referencia"], request.user,
+                    datos["referencia"], request.user, datos["adelantar"],
                 )
             except ValidationError as error:
                 form.add_error(None, error)
             else:
-                facturas = ", ".join(factura.numero for factura, _ in reparto)
                 messages.success(
-                    request, f"Pago de {datos['cliente']} registrado. Facturas: {facturas}."
+                    request,
+                    f"Pago de {datos['cliente']} registrado: {pagos.describir(reparto)}.",
                 )
                 siguiente = Soporte.por_estado(Soporte.PENDIENTE).last()
                 return redirect("soporte", siguiente.pk) if siguiente else redirect("soportes")
@@ -92,7 +92,7 @@ def detalle(request, pk):
         form = ConfirmarSoporteForm(initial={**leido, **corregido, "cliente": cliente})
         contexto["cliente"] = cliente
         if cliente:
-            contexto["por_pagar"] = soportes.facturas_por_pagar(cliente)
+            contexto["por_pagar"] = pagos.facturas_por_pagar(cliente)
             contexto["motivo"] = motivo if cliente == propuesto else ""
         try:
             facturacion.exigir_referencia_nueva(soporte.metodo, soporte.referencia)

@@ -9,7 +9,7 @@ from django.db.models.functions import TruncMonth
 from django.utils import timezone
 
 from ..models import Cliente, Factura, Pago
-from . import facturacion
+from . import facturacion, pagos
 from .cuentas import REFERENCIA
 
 AL_DIA, A_TIEMPO, POR_REVISAR, SIN_VALOR = "al-dia", "a-tiempo", "por-revisar", "sin-valor"
@@ -32,6 +32,7 @@ class Cuenta:
     cliente: Cliente
     facturas: list  # de la más antigua a la más reciente
     por_revisar: bool
+    pagado_hasta: date | None = None  # solo si adelantó el mes en curso o los siguientes
 
     @property
     def vencidas(self):
@@ -71,14 +72,18 @@ def cuentas():
     """Los clientes activos, primero los que más meses deben."""
     por_revisar = set(Cliente.objects.por_revisar().values_list("pk", flat=True))
     facturas = defaultdict(list)
-    sin_pagar = Factura.objects.con_saldo().vigentes().filter(
-        saldo__gt=0, cliente__estado=Cliente.Estado.ACTIVO
+    sin_pagar = Factura.objects.con_saldo().por_cobrar().filter(
+        cliente__estado=Cliente.Estado.ACTIVO
     )
     for factura in sin_pagar.order_by("periodo"):
         facturas[factura.cliente_id].append(factura)
+    clientes = Cliente.objects.filter(estado=Cliente.Estado.ACTIVO)
+    adelantos = pagos.pagados_hasta(clientes.order_by())
     lista = [
-        Cuenta(cliente, facturas[cliente.pk], cliente.pk in por_revisar)
-        for cliente in Cliente.objects.filter(estado=Cliente.Estado.ACTIVO)
+        Cuenta(
+            cliente, facturas[cliente.pk], cliente.pk in por_revisar, adelantos.get(cliente.pk)
+        )
+        for cliente in clientes
     ]
     orden = ["debe-3", "debe-2", "debe-1", A_TIEMPO, POR_REVISAR, SIN_VALOR, AL_DIA]
     return sorted(
@@ -148,7 +153,7 @@ def ingresos(desde, hasta):
         .values("mes")
         .annotate(
             suma=Sum("valor"),
-            pagos=Count("pk"),
+            cantidad=Count("pk"),
             anterior=Sum("valor", filter=Q(referencia=REFERENCIA)),
         )
     }
@@ -156,7 +161,7 @@ def ingresos(desde, hasta):
     while periodo <= hasta:
         mes = MesDeIngreso(periodo)
         if fila := sumas.get(periodo):
-            mes.total, mes.cantidad = fila["suma"], fila["pagos"]
+            mes.total, mes.cantidad = fila["suma"], fila["cantidad"]
             mes.puesto_al_dia = fila["anterior"] or 0
         meses.append(mes)
         periodo = facturacion.mes_siguiente(periodo)

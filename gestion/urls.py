@@ -14,6 +14,7 @@ urlpatterns = [
     path("clientes/importar/plantilla/", clientes.plantilla, name="importar_plantilla"),
     path("clientes/<int:pk>/", clientes.detalle, name="cliente"),
     path("clientes/<int:pk>/editar/", clientes.editar, name="cliente_editar"),
+    path("clientes/<int:pk>/pago/", clientes.pagar, name="cliente_pagar"),
     path("cuentas/", cuentas.lista, name="cuentas"),
     path("cuentas/<int:pk>/", cuentas.cliente, name="cuenta"),
     path("planes/", clientes.planes, name="planes"),

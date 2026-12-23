@@ -12,6 +12,9 @@ def _lista(nombre):
     return [v.strip() for v in os.environ.get(nombre, "").split(",") if v.strip()]
 
 
+# Se muestra en el menú, para saber cuál copia está abierta. Sube con cada entrega.
+VERSION = "2"
+
 # El modo de desarrollo se pide de forma explícita para no publicarlo por descuido.
 DEBUG = os.environ.get("DJANGO_DEBUG") == "1"
 

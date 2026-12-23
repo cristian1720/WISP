@@ -19,9 +19,9 @@
       <tr data-grupo="{{ c.grupo }}"{% if ver and ver != c.grupo %}{% if ver != 'debe' or 'debe-' not in c.grupo %} hidden{% endif %}{% endif %}>
       <td data-t="Cliente"><a href="{{ c.cliente.get_absolute_url }}">{{ c.cliente }}</a></td>
       <td data-t="Estado"><span class="etiqueta {{ c.grupo }}">{{ c.texto }}</span></td>
-      <td data-t="Meses sin pagar"><span class="meses">{% for f in c.facturas %}<a class="{{ f.estado }}" href="{{ f.get_absolute_url }}" title="{{ f.saldo|pesos }}, {{ f.estado_texto|lower }}">{{ f.periodo|date:"M Y"|lower }}</a>{% empty %}{% if c.grupo == 'por-revisar' %}Sin confirmar{% elif c.grupo == 'sin-valor' %}No se le factura{% else %}Ninguno{% endif %}{% endfor %}</span></td>
+      <td data-t="Meses sin pagar"><span class="meses">{% for f in c.facturas %}<a class="{{ f.estado }}" href="{{ f.get_absolute_url }}" title="{{ f.saldo|pesos }}, {{ f.estado_texto|lower }}">{{ f.periodo|date:"M Y"|lower }}</a>{% empty %}{% if c.grupo == 'por-revisar' %}Sin confirmar{% elif c.grupo == 'sin-valor' %}No se le factura{% elif c.pagado_hasta %}Ninguno, pagado hasta {{ c.pagado_hasta|date:'F Y'|lower }}{% else %}Ninguno{% endif %}{% endfor %}</span></td>
       <td data-t="Debe" class="num">{% if c.facturas or c.grupo == 'al-dia' %}{{ c.total|pesos }}{% else %}–{% endif %}</td>
-      <td class="num">{% if c.grupo == 'por-revisar' %}<a href="{% url 'cuenta' c.cliente.pk %}">Poner al día</a>{% elif c.grupo == 'sin-valor' %}<a href="{% url 'cliente_editar' c.cliente.pk %}">Poner valor</a>{% elif c.facturas %}<a href="{{ c.facturas.0.get_absolute_url }}">Registrar pago</a>{% endif %}</td></tr>{% endfor %}
+      <td class="num">{% if c.grupo == 'por-revisar' %}<a href="{% url 'cuenta' c.cliente.pk %}">Poner al día</a>{% elif c.grupo == 'sin-valor' %}<a href="{% url 'cliente_editar' c.cliente.pk %}">Poner valor</a>{% else %}<a href="{% url 'cliente_pagar' c.cliente.pk %}">{% if c.facturas %}Registrar pago{% else %}Adelantar{% endif %}</a>{% endif %}</td></tr>{% endfor %}
     </tbody>
   </table>
 </section>

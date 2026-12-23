@@ -141,7 +141,7 @@ def siguiente_por_revisar(cliente):
 def deudas(clientes):
     """{cliente_id: (meses vencidos, total que debe)} de los clientes dados."""
     vencidos, total = Counter(), defaultdict(int)
-    facturas = Factura.objects.con_saldo().vigentes().filter(cliente__in=clientes, saldo__gt=0)
+    facturas = Factura.objects.con_saldo().por_cobrar().filter(cliente__in=clientes)
     for factura in facturas:
         total[factura.cliente_id] += factura.saldo
         vencidos[factura.cliente_id] += factura.estado == Factura.VENCIDA

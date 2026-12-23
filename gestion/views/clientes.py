@@ -1,15 +1,17 @@
 import csv
 
 from django.contrib import messages
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Count, Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_GET
 
-from ..forms import ClienteForm, FiltroClientes, ImportarForm, PlanForm
+from ..forms import ClienteForm, FiltroClientes, ImportarForm, PagoForm, PlanForm
 from ..models import Cliente, Factura, Plan
-from ..servicios import importacion
+from ..servicios import facturacion, importacion, pagos
 from .comun import paginar
 
 SESION_IMPORTACION = "importacion"
@@ -34,11 +36,56 @@ def lista(request):
 def detalle(request, pk):
     cliente = get_object_or_404(Cliente.objects.select_related("plan"), pk=pk)
     facturas = Factura.objects.con_saldo().filter(cliente=cliente)
-    deuda = sum(f.saldo for f in facturas if not f.anulada)
+    deuda = sum(f.saldo for f in facturas.por_cobrar())
     return render(
         request,
         "gestion/cliente.html",
-        {"cliente": cliente, "facturas": facturas, "deuda": deuda},
+        {"cliente": cliente, "facturas": facturas, "deuda": deuda,
+         "pagado_hasta": None if deuda else pagos.pagados_hasta([cliente.pk]).get(cliente.pk)},
+    )
+
+
+def pagar(request, pk):
+    """Registra un pago del cliente: cubre lo que debe y adelanta meses con lo que sobre."""
+    cliente = get_object_or_404(Cliente.objects.select_related("plan"), pk=pk)
+    deudas = pagos.facturas_por_pagar(cliente)
+    meses = [
+        {
+            "mes": facturacion.nombre_mes(f.periodo),
+            "valor": f.saldo,
+            "adelanto": f.estado == Factura.PROGRAMADA,
+        }
+        for f in deudas
+    ] + [
+        {"mes": facturacion.nombre_mes(f.periodo), "valor": f.valor,
+         "adelanto": f.periodo > facturacion.mes_por_facturar()}
+        for f in pagos.meses_por_adelantar(cliente)
+    ]
+    debe = sum(mes["valor"] for mes in meses if not mes["adelanto"])
+    if request.method == "POST":
+        form = PagoForm(request.POST)
+        if form.is_valid():
+            datos = form.cleaned_data
+            try:
+                reparto = pagos.registrar(
+                    cliente, datos["valor"], datos["fecha"], datos["metodo"], datos["referencia"],
+                    request.user, adelantar=True,
+                )
+            except ValidationError as error:
+                form.add_error(None, error)
+            else:
+                messages.success(request, f"Pago registrado: {pagos.describir(reparto)}.")
+                return redirect(cliente)
+    else:
+        inicial = debe or (meses[0]["valor"] if meses else None)
+        form = PagoForm(initial={"valor": inicial, "fecha": timezone.localdate()})
+    return render(
+        request,
+        "gestion/pagar.html",
+        {
+            "cliente": cliente, "form": form, "meses": meses, "debe": debe,
+            "por_revisar": Cliente.objects.por_revisar().filter(pk=pk).exists(),
+        },
     )
 
 

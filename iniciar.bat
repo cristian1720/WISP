@@ -36,6 +36,14 @@ if errorlevel 1 (
   copy /y requirements.txt venv\instalado.txt >nul
 )
 
+rem Si otra copia sigue abierta, el navegador mostraria la version anterior.
+venv\Scripts\python -c "import socket,sys; sys.exit(socket.socket().connect_ex(('127.0.0.1',8000))==0)"
+if errorlevel 1 (
+  echo Ya hay una ventana de la app abierta. Cierra esa ventana negra y abre este archivo otra vez.
+  pause
+  exit /b 1
+)
+
 venv\Scripts\python manage.py migrate -v 0 || goto :error
 venv\Scripts\python manage.py primer_usuario || goto :error
 

@@ -1,0 +1,58 @@
+{% extends "gestion/base.html" %}{% load formato %}
+{% block titulo %}Registrar pago de {{ cliente }}{% endblock %}
+{% block contenido %}
+<div class="titulo"><h1>Registrar pago</h1></div>
+<p><a href="{{ cliente.get_absolute_url }}">{{ cliente }}</a> paga {{ cliente.valor_mensual|pesos }} al mes. {% if debe %}Tiene <strong>{{ debe|pesos }}</strong> por pagar.{% else %}No tiene meses por pagar.{% endif %}</p>
+{% if por_revisar %}<p class="aviso warning">Este cliente tiene meses anteriores sin revisar. Si alguno está sin pagar, primero <a href="{% url 'cuenta' cliente.pk %}">ponlo al día</a>, para que el pago cubra ese mes.</p>{% endif %}
+<div class="dos">
+  <form method="post" class="panel" id="pagar">{% csrf_token %}
+    <div class="campo"><span class="rotulo">¿Qué está pagando?</span><div class="atajos" id="atajos"></div></div>
+    {% include "gestion/_campos.html" %}
+    <div class="acciones"><button class="boton">Registrar pago</button><a href="{{ cliente.get_absolute_url }}">Cancelar</a></div>
+  </form>
+  <section class="panel" aria-live="polite"><h2>Este pago cubre</h2><ul class="cubre" id="cubre"></ul>
+    <p class="tenue">Primero se paga lo que debe. Lo que sobre adelanta los próximos meses.</p></section>
+</div>
+{{ meses|json_script:"meses" }}
+<script>
+  const meses = JSON.parse(document.getElementById("meses").textContent);
+  const valor = document.querySelector("[name=valor]");
+  const cubre = document.getElementById("cubre");
+  const atajos = document.getElementById("atajos");
+  const pesos = (n) => "$ " + n.toLocaleString("es-CO", { useGrouping: "always" });
+  const deudas = meses.filter((m) => !m.adelanto).length;
+  const suma = (n) => meses.slice(0, n).reduce((total, m) => total + m.valor, 0);
+
+  function mostrar() {
+    let resto = Number(valor.value) || 0;
+    cubre.replaceChildren();
+    for (const m of meses) {
+      if (resto <= 0) break;
+      const abono = Math.min(resto, m.valor);
+      resto -= abono;
+      const fila = document.createElement("li");
+      const falta = m.valor - abono;
+      fila.textContent = m.mes + (m.adelanto ? ", adelantado" : "") + ": " + pesos(abono) + (falta ? ` (faltarían ${pesos(falta)})` : "");
+      cubre.append(fila);
+    }
+    if (resto > 0 || !cubre.children.length) {
+      const fila = document.createElement("li");
+      fila.textContent = resto > 0 ? `Sobran ${pesos(resto)} que no se pueden aplicar. Revisa el valor.` : "Escribe el valor recibido.";
+      cubre.append(fila);
+    }
+    for (const b of atajos.children) b.setAttribute("aria-pressed", b.dataset.valor === valor.value);
+  }
+  const opciones = deudas ? [["Solo lo que debe", deudas]] : [];
+  for (const n of [1, 2, 3, 6, 12]) {
+    if (deudas + n <= meses.length) opciones.push([(deudas ? "Lo que debe + " : "") + n + (n > 1 ? " meses" : " mes"), deudas + n]);
+  }
+  for (const [texto, n] of opciones) {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = texto; b.dataset.valor = suma(n);
+    b.addEventListener("click", () => { valor.value = suma(n); mostrar(); });
+    atajos.append(b);
+  }
+  valor.addEventListener("input", mostrar);
+  mostrar();
+</script>
+{% endblock %}

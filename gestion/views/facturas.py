@@ -9,6 +9,7 @@ from django.views.decorators.http import require_GET, require_POST
 from ..forms import FacturaForm, FiltroFacturas, FiltroPagos, GenerarForm, MesForm, PagoForm
 from ..models import Factura, Pago
 from ..servicios import facturacion
+from ..servicios import pagos as servicio_pagos
 from .comun import paginar
 
 
@@ -134,11 +135,11 @@ def pagos(request):
 @require_POST
 def anular_pago(request, pk):
     pago = get_object_or_404(Pago, pk=pk)
+    partes = servicio_pagos.anular(pago)
+    mensaje = "Pago anulado."
+    if partes > 1:
+        mensaje = f"Pago anulado completo, en las {partes} facturas que cubría."
     if pago.soporte_id:
-        # Un soporte puede cubrir varias facturas y se anula completo.
-        pago.soporte.pagos.update(anulado=True)
-        messages.success(request, "Pago anulado. Su soporte vuelve a quedar por confirmar.")
-    else:
-        Pago.objects.filter(pk=pk).update(anulado=True)
-        messages.success(request, "Pago anulado. El valor vuelve a quedar pendiente.")
+        mensaje += " Su soporte vuelve a quedar por confirmar."
+    messages.success(request, mensaje)
     return redirect(pago.factura)

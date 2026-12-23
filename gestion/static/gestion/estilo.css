@@ -157,3 +157,14 @@ tr[hidden] { display: none; }
   .con-menu .barra nav [aria-current] { background: var(--marca); }
   .con-menu main { width: 100%; }
 }
+
+.programada { color: var(--marca); } .programada::before { content: "»"; }
+.dos { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.25rem; align-items: start; }
+.rotulo { font-weight: 600; font-size: .95rem; }
+.atajos { display: flex; flex-wrap: wrap; gap: .5rem; }
+.atajos button { padding: .4rem .8rem; border: 1px solid var(--linea); border-radius: 8px; background: var(--panel); color: inherit; font: inherit; cursor: pointer; }
+.atajos button:hover { border-color: var(--marca); }
+.atajos [aria-pressed=true] { background: var(--suave); border-color: var(--marca); font-weight: 600; }
+.cubre { padding-left: 1.2rem; } .cubre li { margin-bottom: .35rem; } .cubre li::first-letter { text-transform: uppercase; }
+.barra .version { color: inherit; opacity: .75; padding: 0 .7rem; }
+@media (max-width: 700px) { .dos { grid-template-columns: minmax(0, 1fr); gap: 0; } }

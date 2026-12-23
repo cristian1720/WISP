@@ -9,8 +9,8 @@ from django.core.files.base import ContentFile
 from django.db import transaction
 from PIL import Image
 
-from ..models import Cliente, Factura, Pago, Soporte
-from . import facturacion, lectura
+from ..models import Cliente, Soporte
+from . import lectura, pagos
 from .importacion import normalizar
 
 FORMATOS = {"JPEG": "jpg", "PNG": "png", "WEBP": "webp"}
@@ -81,45 +81,12 @@ def proponer_cliente(soporte):
     return None, ""
 
 
-def facturas_por_pagar(cliente):
-    return list(
-        Factura.objects.con_saldo()
-        .vigentes()
-        .filter(cliente=cliente, saldo__gt=0)
-        .order_by("periodo")
-    )
-
-
-def repartir(cliente, valor):
-    """Aplica el valor a las facturas pendientes, primero las más antiguas."""
-    reparto, resto = [], valor
-    for factura in facturas_por_pagar(cliente):
-        if resto <= 0:
-            break
-        abono = min(resto, factura.saldo)
-        reparto.append((factura, abono))
-        resto -= abono
-    return reparto, resto
-
-
 @transaction.atomic
-def confirmar(soporte_id, cliente, valor, fecha, metodo, referencia, usuario):
+def confirmar(soporte_id, cliente, valor, fecha, metodo, referencia, usuario, adelantar=False):
     """Registra los pagos del soporte. Si algo falla, no guarda nada."""
     soporte = Soporte.objects.select_for_update().get(pk=soporte_id)
     if soporte.estado != Soporte.PENDIENTE:
         raise ValidationError("Este soporte ya no está por confirmar.")
-    facturacion.exigir_referencia_nueva(metodo, referencia)
-    reparto, resto = repartir(cliente, valor)
-    if not reparto:
-        raise ValidationError(f"{cliente} no tiene facturas pendientes.")
-    if resto:
-        raise ValidationError(
-            f"El pago supera lo que debe {cliente}. Si adelantó un mes, primero genera esa factura."
-        )
-    for factura, abono in reparto:
-        pago = Pago(
-            valor=abono, fecha=fecha, metodo=metodo, referencia=referencia,
-            registrado_por=usuario, soporte=soporte,
-        )
-        facturacion.guardar_pago(pago, factura.pk)
-    return reparto
+    return pagos.registrar(
+        cliente, valor, fecha, metodo, referencia, usuario, soporte=soporte, adelantar=adelantar
+    )

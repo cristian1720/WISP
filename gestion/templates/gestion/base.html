@@ -26,6 +26,7 @@
   </nav>
   {% endwith %}
   <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="enlace">Salir</button></form>
+  <small class="version">Versión {{ version }}</small>
 </header>
 {% endif %}
 <main>
