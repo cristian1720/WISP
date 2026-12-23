@@ -3,7 +3,7 @@
 {% block contenido %}
 <div class="titulo"><h1>Importar clientes</h1></div>
 <section class="panel">
-  <p>La hoja debe tener una fila de títulos con <strong>nombre</strong>, <strong>valor a pagar</strong> y <strong>fecha de instalación</strong>. También se guardan el <strong>plan</strong> o megas, el <strong>teléfono</strong>, la <strong>dirección</strong> y la <strong>dirección IP</strong>. Las demás columnas se ignoran.</p>
+  <p>La hoja debe tener una fila de títulos con <strong>nombre</strong>, <strong>valor a pagar</strong> y <strong>fecha de instalación</strong>. También se guardan el <strong>plan</strong> o megas, el <strong>teléfono</strong>, la <strong>dirección</strong> y la <strong>dirección IP</strong>. Si hay una columna <strong>último pago anotado</strong> (08/2026), sirve de guía para poner al día los pagos. Las demás columnas se ignoran.</p>
   <p>Antes de guardar verás qué cambia. Puedes subir la misma hoja otra vez para actualizar datos sin duplicar clientes.</p>
   <form method="post" enctype="multipart/form-data">{% csrf_token %}{% include "gestion/_campos.html" %}
     <div class="acciones"><button class="boton">Revisar archivo</button><a href="{% url 'importar_plantilla' %}">Descargar plantilla</a></div></form>

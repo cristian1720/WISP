@@ -18,6 +18,7 @@
 </section>
 
 {% if soportes %}<p class="aviso">Tienes <a href="{% url 'soportes' %}">{{ soportes }} soporte{{ soportes|pluralize }} por confirmar</a>.</p>{% endif %}
+{% if por_revisar %}<p class="aviso warning">Falta <a href="{% url 'cuentas' %}">poner al día los pagos anteriores</a> de {{ por_revisar }} cliente{{ por_revisar|pluralize }}. Mientras tanto, esos meses no cuentan como deuda.</p>{% endif %}
 {% if sin_telefono %}
 <p class="aviso warning">{{ sin_telefono }} de {{ clientes.activos }} clientes activos no tienen WhatsApp guardado. Lo necesitarán para recibir recordatorios.</p>
 {% endif %}

@@ -7,6 +7,7 @@ App web para administrar los clientes de un proveedor de internet: planes, factu
 - Importa la hoja de clientes (Excel o CSV) y muestra los cambios antes de guardar.
 - Genera las facturas de cada mes para los clientes activos, sin duplicarlas. Se cobra mes vencido: diciembre se paga hasta el día configurado de enero.
 - Registra pagos completos o abonos. Cada factura queda pagada, pendiente o vencida según sus pagos y su fecha límite.
+- Pone al día los pagos anteriores: por cada cliente se marca qué meses pagó, cuáles debe y cuáles no se cobraron. Un mes sin revisar no cuenta como deuda.
 - Lee fotos de soportes de pago (Nequi y otros), propone el cliente y registra el pago cuando lo confirmas. La lectura se hace en el mismo equipo, sin costo y sin enviar las fotos a terceros.
 
 Los recordatorios por WhatsApp, los cortes en MikroTik y la publicación en línea son las siguientes etapas.

@@ -1,0 +1,24 @@
+{% extends "gestion/base.html" %}{% load formato %}
+{% block titulo %}Poner al día{% endblock %}
+{% block contenido %}
+<div class="titulo"><h1>Poner al día los pagos</h1>
+  {% if faltan and not revisados %}<a class="boton" href="{% url 'cuenta' filas.0.0.pk %}">Empezar</a>{% endif %}</div>
+<p>Marca qué meses pagó y cuáles debe cada cliente. Un mes sin revisar no cuenta como deuda.</p>
+<nav class="pestanas" aria-label="Estado">
+  <a href="?" {% if not revisados %}aria-current="page"{% endif %}>Por revisar ({{ faltan }})</a>
+  <a href="?ver=revisados" {% if revisados %}aria-current="page"{% endif %}>Revisados</a></nav>
+<section class="panel">
+  {% if filas %}
+  <table>
+    <thead><tr><th>Cliente</th><th>Último pago en la hoja</th><th class="num">Meses vencidos</th><th class="num">Debe</th></tr></thead>
+    <tbody>{% for cliente, vencidos, debe in filas %}
+      <tr><td data-t="Cliente"><a href="{% url 'cuenta' cliente.pk %}">{{ cliente }}</a></td>
+      <td data-t="Último pago en la hoja">{{ cliente.ultimo_pago_anotado|date:"M Y"|default:"Ninguno" }}</td>
+      <td data-t="Meses vencidos" class="num">{{ vencidos }}</td>
+      <td data-t="Debe" class="num">{{ debe|pesos }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="tenue">{% if revisados %}Todavía no has revisado ningún cliente.{% else %}No hay clientes por revisar.{% endif %}</p>{% endif %}
+  {% include "gestion/_paginas.html" %}
+</section>
+{% endblock %}

@@ -2,6 +2,7 @@
 {% block titulo %}{{ cliente }}{% endblock %}
 {% block contenido %}
 <div class="titulo"><h1>{{ cliente }}</h1>
+  <a class="boton secundario" href="{% url 'cuenta' cliente.pk %}">Poner al día</a>
   <a class="boton secundario" href="{% url 'cliente_editar' cliente.pk %}">Editar</a></div>
 <section class="panel">
   <dl>

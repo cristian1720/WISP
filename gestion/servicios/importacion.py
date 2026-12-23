@@ -29,6 +29,7 @@ COLUMNAS = {
     ],
     "ip": ["direccion ip", "ip", "ip cliente"],
     "direccion": ["direccion", "direccion de instalacion", "vereda", "barrio", "ubicacion"],
+    "ultimo_pago": ["ultimo pago anotado", "ultimo pago", "ultimo mes pagado"],
 }
 OBLIGATORIAS = {"nombre": "nombre", "fecha": "fecha de instalación"}
 PLAN_SIN_DEFINIR = "Sin definir"
@@ -82,6 +83,14 @@ def leer_fecha(dato):
     raise ValueError
 
 
+def leer_mes(dato):
+    """Convierte «08/2026» en el primer día de ese mes."""
+    encontrado = re.fullmatch(r"(\d{1,2})[/-](\d{4})", str(dato).strip())
+    if encontrado:
+        return date(int(encontrado[2]), int(encontrado[1]), 1)
+    return leer_fecha(dato).replace(day=1)
+
+
 def leer_ip(dato):
     return str(ipaddress.IPv4Address(str(dato).strip().split("/")[0].strip()))
 
@@ -101,9 +110,10 @@ LECTORES = {
     "fecha": (leer_fecha, "La fecha «{}» no se entiende, usa día/mes/año"),
     "ip": (leer_ip, "Queda sin IP: «{}» no es válida"),
     "telefono": (leer_telefono, "Queda sin WhatsApp: «{}» no es válido"),
+    "ultimo_pago": (leer_mes, "Queda sin último pago: «{}» no es un mes como 08/2026"),
 }
 # Un dato malo en estas columnas se avisa, pero no impide guardar al cliente.
-OPCIONALES = {"ip", "telefono"}
+OPCIONALES = {"ip", "telefono", "ultimo_pago"}
 
 
 def _filas_csv(contenido):
@@ -185,7 +195,7 @@ def leer_archivo(nombre, contenido):
 
         datos, errores, avisos = {"fila": numero}, [], []
         for campo, dato in crudos.items():
-            if dato in (None, ""):
+            if dato in (None, "") or (campo == "ultimo_pago" and normalizar(dato) == "ninguno"):
                 continue
             if campo not in LECTORES:
                 # Excel entrega «10» como 10.0 en columnas numéricas.
@@ -325,6 +335,8 @@ def analizar(filas):
                 "fecha_instalacion": fila.get("fecha") and date.fromisoformat(fila["fecha"]),
                 "ip": fila.get("ip"),
                 "direccion": fila.get("direccion"),
+                "ultimo_pago_anotado": fila.get("ultimo_pago")
+                and date.fromisoformat(fila["ultimo_pago"]),
             }
             if cliente is None and propuestos["valor_mensual"] is None:
                 propuestos["valor_mensual"] = plan.valor

@@ -100,3 +100,6 @@ summary { cursor: pointer; }
 .revision { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
 .foto img { width: 100%; max-height: 80vh; object-fit: contain; border: 1px solid var(--linea); border-radius: 10px; background: #fff; }
 @media (max-width: 700px) { .revision { grid-template-columns: minmax(0, 1fr); } .foto img { max-height: 55vh; } }
+.atajo { border-bottom: 1px solid var(--linea); padding-bottom: 1rem; }
+.atajo small { flex: 1 1 260px; }
+#cuenta td select, #cuenta td input { max-width: 190px; min-height: 2.3rem; padding: .3rem .5rem; }

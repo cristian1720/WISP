@@ -36,6 +36,7 @@ def inicio(request):
             estado=Cliente.Estado.ACTIVO, telefono=""
         ).count(),
         "soportes": Soporte.por_estado(Soporte.PENDIENTE).count(),
+        "por_revisar": Cliente.objects.por_revisar().count(),
         "vencidas": vencidas.order_by("vencimiento", "cliente__nombre")[:10],
     }
     return render(request, "gestion/inicio.html", contexto)

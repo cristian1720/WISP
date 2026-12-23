@@ -14,7 +14,7 @@
   {% with seccion=request.path %}
   <nav aria-label="Principal">
     <a href="{% url 'inicio' %}" {% if seccion == '/' %}aria-current="page"{% endif %}>Inicio</a>
-    <a href="{% url 'clientes' %}" {% if '/clientes/' in seccion %}aria-current="page"{% endif %}>Clientes</a>
+    <a href="{% url 'clientes' %}" {% if '/clientes/' in seccion or '/cuentas/' in seccion %}aria-current="page"{% endif %}>Clientes</a>
     <a href="{% url 'facturas' %}" {% if '/facturas/' in seccion %}aria-current="page"{% endif %}>Facturas</a>
     <a href="{% url 'pagos' %}" {% if '/pagos/' in seccion %}aria-current="page"{% endif %}>Pagos</a>
     <a href="{% url 'soportes' %}" {% if '/soportes/' in seccion %}aria-current="page"{% endif %}>Soportes</a>
